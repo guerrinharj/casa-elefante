@@ -38,6 +38,8 @@ import {
     RouteBackground,
 } from "@/components/layout/route-background";
 
+import { CookieConsentProvider } from "@/components/layout/cookie-consent";
+
 const grotesque = localFont({
     src: "./fonts/Grotesque.ttf",
     variable: "--font-grotesque",
@@ -118,9 +120,11 @@ export default function RootLayout({
                                 <OrderConfirmedBanner />
                             </Suspense>
 
-                            <main className="pb-[320px]">
-                                {children}
-                            </main>
+                            <CookieConsentProvider>
+                                <main className="pb-[320px]">
+                                    {children}
+                                </main>
+                            </CookieConsentProvider>
                         </PageTransitionProvider>
                     </AudioPlayerProvider>
                 </CartProvider>
