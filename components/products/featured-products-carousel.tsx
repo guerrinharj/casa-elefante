@@ -505,8 +505,9 @@ export function FeaturedProductsCarousel({
     return (
         <section
             aria-label="Destaques Casa Elefante"
-            className="
+            className={`
                 relative
+                mb-8
                 w-full
                 min-w-0
                 overflow-hidden
@@ -516,7 +517,8 @@ export function FeaturedProductsCarousel({
                 bg-[#FFFDE9]
                 text-black
                 shadow-[-5px_5px_0_0_#000]
-            "
+                ${itemCount === 0 ? "hidden md:block" : ""}
+            `}
         >
             {/* HEADER */}
 
@@ -585,8 +587,9 @@ export function FeaturedProductsCarousel({
                         className="
                             grid
                             min-w-0
-                            grid-cols-[1.2fr_1fr]
-                            divide-x
+                            grid-cols-1
+                            md:grid-cols-[1.2fr_1fr]
+                            md:divide-x
                             divide-black
                             bg-white
                             border-t
@@ -598,13 +601,14 @@ export function FeaturedProductsCarousel({
 
                         <div
                             className="
-                                flex
+                                hidden
                                 min-w-0
                                 flex-col
                                 gap-3
                                 p-3
                                 sm:gap-4
                                 sm:p-5
+                                md:flex
                             "
                         >
                             {/* SECTION TITLE */}

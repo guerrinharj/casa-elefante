@@ -197,6 +197,7 @@ export default async function HomePage({
                 className="
                     mx-auto
                     flex
+                    flex-col
                     w-full
                     min-w-0
                     max-w-[1440px]
@@ -204,35 +205,33 @@ export default async function HomePage({
                     gap-6
                     px-4
                     py-8
+                    md:flex-row
                     md:px-6
                     lg:gap-8
                 "
             >
-                {/* DESKTOP LEFT COLUMN */}
+                {/* NEWSLETTER AND DESKTOP FILTERS */}
 
                 <aside
                     className="
-                        hidden
-                        w-72
+                        flex
+                        w-full
                         shrink-0
                         flex-col
                         items-start
                         gap-6
-                        md:flex
+                        md:w-72
                     "
                 >
-                    {/* DESKTOP FILTERS */}
-
-                    <Suspense fallback={null}>
-                        <Sidebar />
-                    </Suspense>
-
-                    {/* DESKTOP NEWSLETTER */}
-
-                    <div className="w-full min-w-0">
+                    <div className="w-full min-w-0 max-w-[420px] md:max-w-none">
                         <NewsletterSection />
                     </div>
 
+                    <div className="hidden w-full md:block">
+                        <Suspense fallback={null}>
+                            <Sidebar />
+                        </Suspense>
+                    </div>
                 </aside>
 
                 {/* MAIN CONTENT */}
@@ -240,6 +239,7 @@ export default async function HomePage({
                 <main
                     className="
                         min-w-0
+                        w-full
                         flex-1
                     "
                 >
@@ -298,21 +298,12 @@ export default async function HomePage({
 
                     {!hasActiveFilters &&
                         hasFeaturedContent && (
-                            <div
-                                className="
-                                    relative
-                                    mb-8
-                                    w-full
-                                    min-w-0
-                                "
-                            >
-                                <FeaturedProductsCarousel
-                                    products={featuredProducts ?? []}
-                                    performances={featuredPerformances ?? []}
-                                    isWholesale={isWholesale || isAdmin}
-                                    wholesaleStatus={wholesaleStatus}
-                                />
-                            </div>
+                            <FeaturedProductsCarousel
+                                products={featuredProducts ?? []}
+                                performances={featuredPerformances ?? []}
+                                isWholesale={isWholesale || isAdmin}
+                                wholesaleStatus={wholesaleStatus}
+                            />
                         )}
 
                     {/* PRODUCTS */}
@@ -324,29 +315,6 @@ export default async function HomePage({
                             }
                         />
                     </Suspense>
-
-                    {/* MOBILE HOME SECTIONS */}
-
-                    {!hasActiveFilters && (
-                        <div
-                            className="
-                                mt-12
-                                flex
-                                w-full
-                                flex-col
-                                items-start
-                                gap-6
-                                md:hidden
-                            "
-                        >
-                            {/* MOBILE NEWSLETTER */}
-
-                            <div className="w-full max-w-[420px]">
-                                <NewsletterSection />
-                            </div>
-
-                        </div>
-                    )}
 
                 </main>
             </div>

@@ -110,11 +110,12 @@ export function NewsletterSection() {
                 >
                     <h2
                         className="
-                            font-october
                             text-xl
                             uppercase
                             leading-none
                             text-black
+                            md:[font-family:var(--font-october),sans-serif]
+                            md:tracking-[-1px]
                         "
                     >
                         Newsletter
