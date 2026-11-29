@@ -167,8 +167,14 @@ export function PageHeader({
         >
             <h1 className="sr-only">{title}</h1>
 
-            {about && !isTTT ? (
-                <HeaderLogo title={title} panelClassName={panelStyle} logo={logo} about={about} />
+            {about ? (
+                <HeaderLogo
+                    label={isTTT ? `Sobre o ${title}` : `Sobre a ${title}`}
+                    panelClassName={panelStyle}
+                    aboutClassName={`${panelClassName} ${textColor}`}
+                    logo={logo}
+                    about={about}
+                />
             ) : (
                 <div className={`${panelStyle} rounded-xl shadow-[-5px_5px_0_0_#000]`}>
                     {logo}

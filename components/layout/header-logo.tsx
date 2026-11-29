@@ -5,13 +5,14 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import styles from "./header-logo.module.css";
 
 type HeaderLogoProps = {
-    title: string;
+    label: string;
     panelClassName: string;
+    aboutClassName: string;
     logo: ReactNode;
     about: ReactNode;
 };
 
-export function HeaderLogo({ title, panelClassName, logo, about }: HeaderLogoProps) {
+export function HeaderLogo({ label, panelClassName, aboutClassName, logo, about }: HeaderLogoProps) {
     const [expanded, setExpanded] = useState(false);
     const contentId = useId();
     const buttonRef = useRef<HTMLButtonElement>(null);
@@ -39,7 +40,7 @@ export function HeaderLogo({ title, panelClassName, logo, about }: HeaderLogoPro
             <button
                 ref={buttonRef}
                 type="button"
-                aria-label={`Sobre a ${title}`}
+                aria-label={label}
                 aria-expanded={expanded}
                 aria-controls={contentId}
                 onClick={() => setExpanded((current) => !current)}
@@ -65,7 +66,7 @@ export function HeaderLogo({ title, panelClassName, logo, about }: HeaderLogoPro
                 data-expanded={expanded}
             >
                 <div className="min-h-0 overflow-hidden rounded-b-xl">
-                    <div className="rounded-b-xl border-x border-b border-black bg-[#D2232A] text-[#FFFDE9]">
+                    <div className={`rounded-b-xl border-x border-b border-black ${aboutClassName}`}>
                         <div className={styles.content}>
                             {about}
                         </div>
