@@ -178,10 +178,7 @@ export default async function HomePage({
                 <PageHeader
                     title="Casa Elefante"
                     about={
-                        <section aria-labelledby="about-title" className="mx-auto max-w-[1440px] px-4 py-6 md:px-6 md:py-8">
-                            <h2 id="about-title" className="mb-3 font-october text-3xl uppercase leading-none">
-                                Sobre
-                            </h2>
+                        <section aria-label="Sobre a Casa Elefante" className="mx-auto max-w-[1440px] px-4 py-6 md:px-6 md:py-8">
                             <AboutSection
                                 leadClassName="max-w-3xl text-lg leading-snug md:text-2xl"
                                 bodyClassName="mt-4 grid max-w-4xl gap-3 text-sm leading-relaxed md:grid-cols-2 md:gap-6 md:text-base"

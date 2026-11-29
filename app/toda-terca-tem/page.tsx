@@ -107,10 +107,7 @@ export default async function TodaTercaTemPage() {
                 title="Toda Terça Tem"
                 variant="ttt"
                 about={
-                    <section aria-labelledby="ttt-about-title" className="mx-auto max-w-[1440px] px-4 py-6 md:px-6 md:py-8">
-                        <h2 id="ttt-about-title" className="mb-3 font-october text-3xl uppercase leading-none">
-                            Sobre
-                        </h2>
+                    <section aria-label="Sobre o Toda Terça Tem" className="mx-auto max-w-[1440px] px-4 py-6 md:px-6 md:py-8">
                         <p className="max-w-3xl text-base md:text-lg">
                             Toda Terça Tem é uma programação de shows e performances
                             organizados pela Casa Elefante que acontecem toda terça-feira.
