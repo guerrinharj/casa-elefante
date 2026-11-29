@@ -1,0 +1,48 @@
+.panel,
+.content,
+.indicator {
+    transition-duration: 650ms;
+    transition-timing-function: ease-in-out;
+}
+
+.panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition-property: grid-template-rows;
+}
+
+.panel[data-expanded="true"] {
+    grid-template-rows: 1fr;
+}
+
+.content {
+    opacity: 0;
+    transform: translateY(-0.75rem);
+    transition-property: opacity, transform;
+}
+
+.panel[data-expanded="true"] .content {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.indicator {
+    transition-property: transform;
+}
+
+.indicator[data-expanded="true"] {
+    transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .panel,
+    .content,
+    .indicator {
+        transition: none;
+    }
+
+    .content,
+    .panel[data-expanded="true"] .content {
+        transform: none;
+    }
+}

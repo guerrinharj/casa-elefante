@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
+import styles from "./header-logo.module.css";
+
 type HeaderLogoProps = {
     title: string;
     panelClassName: string;
@@ -48,9 +50,7 @@ export function HeaderLogo({ title, panelClassName, logo, about }: HeaderLogoPro
                     aria-hidden="true"
                     className="absolute bottom-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-full border border-current bg-[#D2232A] text-lg leading-none text-[#FFFDE9] md:bottom-3 md:right-3"
                 >
-                    <span
-                        className={`transition-transform duration-[650ms] motion-reduce:transition-none ${expanded ? "rotate-45" : ""}`}
-                    >
+                    <span className={styles.indicator} data-expanded={expanded}>
                         +
                     </span>
                 </span>
@@ -61,13 +61,12 @@ export function HeaderLogo({ title, panelClassName, logo, about }: HeaderLogoPro
                 ref={contentRef}
                 aria-hidden={!expanded}
                 inert={!expanded}
-                className={`grid transition-[grid-template-rows] duration-[650ms] ease-in-out motion-reduce:transition-none ${expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
+                className={styles.panel}
+                data-expanded={expanded}
             >
                 <div className="min-h-0 overflow-hidden rounded-b-xl">
                     <div className="rounded-b-xl border-x border-b border-black bg-[#D2232A] text-[#FFFDE9]">
-                        <div
-                            className={`transition-[opacity,transform] duration-[650ms] ease-in-out motion-reduce:transform-none motion-reduce:transition-none ${expanded ? "translate-y-0 opacity-100" : "-translate-y-3 opacity-0"}`}
-                        >
+                        <div className={styles.content}>
                             {about}
                         </div>
                     </div>
