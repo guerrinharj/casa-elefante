@@ -175,7 +175,20 @@ export default async function HomePage({
                     overflow-hidden
                 "
             >
-                <PageHeader title="Casa Elefante" />
+                <PageHeader
+                    title="Casa Elefante"
+                    about={
+                        <section aria-labelledby="about-title" className="mx-auto max-w-[1440px] px-4 py-6 md:px-6 md:py-8">
+                            <h2 id="about-title" className="mb-3 font-october text-3xl uppercase leading-none">
+                                Sobre
+                            </h2>
+                            <AboutSection
+                                leadClassName="max-w-3xl text-lg leading-snug md:text-2xl"
+                                bodyClassName="mt-4 grid max-w-4xl gap-3 text-sm leading-relaxed md:grid-cols-2 md:gap-6 md:text-base"
+                            />
+                        </section>
+                    }
+                />
             </section>
 
             {/* STORE CONTAINER */}
@@ -213,12 +226,6 @@ export default async function HomePage({
                     <Suspense fallback={null}>
                         <Sidebar />
                     </Suspense>
-
-                    {/* DESKTOP ABOUT */}
-
-                    <div className="w-full min-w-0">
-                        <AboutSection />
-                    </div>
 
                     {/* DESKTOP NEWSLETTER */}
 
@@ -332,12 +339,6 @@ export default async function HomePage({
                                 md:hidden
                             "
                         >
-                            {/* MOBILE ABOUT */}
-
-                            <div className="w-full max-w-[420px]">
-                                <AboutSection />
-                            </div>
-
                             {/* MOBILE NEWSLETTER */}
 
                             <div className="w-full max-w-[420px]">
