@@ -120,11 +120,11 @@ export function PerformanceList({
                         grid
                         grid-cols-2
                         gap-4
-                        px-[5px]
                         pb-[10px]
                         mb-10
                         md:grid-cols-3
-                        md:gap-6
+                        lg:grid-cols-4
+                        xl:grid-cols-5
                     "
                 >
                     {filteredPerformances.map((performance) => {
@@ -165,7 +165,7 @@ export function PerformanceList({
                                     className="
                                         relative
                                         block
-                                        aspect-square
+                                        aspect-[4/3]
                                         w-full
                                         overflow-hidden
                                         border-b
@@ -179,8 +179,10 @@ export function PerformanceList({
                                         alt={performance.name}
                                         fill
                                         sizes="
-                                            (max-width: 767px) 50vw,
-                                            33vw
+                                            (min-width: 1280px) 20vw,
+                                            (min-width: 1024px) 25vw,
+                                            (min-width: 768px) 33vw,
+                                            50vw
                                         "
                                         className={`
                                             object-cover
@@ -206,9 +208,8 @@ export function PerformanceList({
                                         flex
                                         flex-1
                                         flex-col
-                                        gap-3
+                                        gap-2
                                         p-3
-                                        md:p-4
                                     "
                                 >
                                     {/* DATA E LOCAL */}
@@ -244,14 +245,14 @@ export function PerformanceList({
                                         className="
                                             block
                                             font-october
-                                            text-2xl
+                                            text-xl
                                             uppercase
-                                            leading-[0.9]
+                                            break-words
+                                            leading-tight
                                             transition-opacity
                                             duration-200
                                             hover:opacity-60
-                                            md:text-4xl
-                                            lg:text-5xl
+                                            sm:text-2xl
                                         "
                                     >
                                         {performance.name}
@@ -262,7 +263,7 @@ export function PerformanceList({
                                     {performance.description && (
                                         <p
                                             className="
-                                                line-clamp-3
+                                                line-clamp-2
                                                 text-xs
                                                 leading-relaxed
                                                 text-black/70
@@ -284,7 +285,7 @@ export function PerformanceList({
                                             gap-2
                                             border-t
                                             border-black
-                                            pt-3
+                                            pt-2
                                         "
                                     >
                                         <Link

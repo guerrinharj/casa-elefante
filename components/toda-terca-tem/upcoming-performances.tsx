@@ -36,7 +36,7 @@ export function UpcomingPerformances({
     }
 
     return (
-        <section className="mb-4 flex flex-col gap-6 px-[5px] pb-[5px]">
+        <section className="mb-4 flex flex-col gap-6 pb-[5px]">
             {performances.map((performance) => (
                 <Link
                     key={performance.id}

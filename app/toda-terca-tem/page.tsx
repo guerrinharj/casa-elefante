@@ -119,31 +119,33 @@ export default async function TodaTercaTemPage() {
                 }
             />
 
-            <UpcomingPerformances
-                performances={upcomingPerformances}
-            />
+            <div className="px-4 md:px-6">
+                <UpcomingPerformances
+                    performances={upcomingPerformances}
+                />
 
-            <div
-                className="
-                    relative
-                    my-6
-                    flex
-                    w-full
-                    min-w-0
-                    items-center
-                "
-            >
-                <Suspense fallback={null}>
-                    <ProductSearch
-                        alwaysExpanded
-                        placeholder="Pesquisar apresentações..."
-                    />
-                </Suspense>
+                <div
+                    className="
+                        relative
+                        my-6
+                        flex
+                        w-full
+                        min-w-0
+                        items-center
+                    "
+                >
+                    <Suspense fallback={null}>
+                        <ProductSearch
+                            alwaysExpanded
+                            placeholder="Pesquisar apresentações..."
+                        />
+                    </Suspense>
+                </div>
+
+                <PerformanceList
+                    performances={pastPerformances}
+                />
             </div>
-
-            <PerformanceList
-                performances={pastPerformances}
-            />
         </main>
     );
 }
