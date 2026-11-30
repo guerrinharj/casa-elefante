@@ -45,17 +45,19 @@ type MelhorEnvioResponse = {
     };
 };
 
-const MELHOR_ENVIO_URL =
-    "https://sandbox.melhorenvio.com.br/api/v2/me/shipment/calculate";
+const melhorEnvioHosts = {
+    sandbox: "https://sandbox.melhorenvio.com.br",
+    production: "https://melhorenvio.com.br",
+} as const;
 
 const unavailableQuote = {
     success: false,
     error: "O serviço de frete está indisponível no momento. Tente novamente em instantes.",
 } as const;
 
-async function requestQuote(token: string, body: string) {
+async function requestQuote(host: string, token: string, body: string) {
     const request = () =>
-        fetch(MELHOR_ENVIO_URL, {
+        fetch(`${host}/api/v2/me/shipment/calculate`, {
             method: "POST",
             headers: {
                 Accept: "application/json",
@@ -192,6 +194,12 @@ export async function calculateShipping(
     const token =
         process.env.MELHOR_ENVIO_ACCESS_TOKEN?.trim();
 
+    const environment = process.env.MELHOR_ENVIO_ENV?.trim().toLowerCase() || "sandbox";
+    if (environment !== "sandbox" && environment !== "production") {
+        console.error("Melhor Envio: MELHOR_ENVIO_ENV inválido.");
+        return unavailableQuote;
+    }
+
     const originPostalCode =
         process.env.MELHOR_ENVIO_ORIGIN_CEP?.replace(/\D/g, "");
 
@@ -218,10 +226,17 @@ export async function calculateShipping(
             },
         };
 
-        const response = await requestQuote(token, JSON.stringify(payload));
+        const response = await requestQuote(
+            melhorEnvioHosts[environment],
+            token,
+            JSON.stringify(payload),
+        );
 
         if (!response.ok) {
-            console.error("Melhor Envio: cotação recusada.", { status: response.status });
+            console.error("Melhor Envio: cotação recusada.", {
+                environment,
+                status: response.status,
+            });
             return unavailableQuote;
         }
 
