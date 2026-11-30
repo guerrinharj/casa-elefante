@@ -9,6 +9,7 @@ import {
 import {
     slugify,
 } from "@/lib/utils";
+import { ProductPackageFields } from "@/components/products/product-package-fields";
 import {
     PRODUCT_FORMATS,
     PRODUCT_GENRES,
@@ -646,60 +647,7 @@ export function ProductForm() {
                         para cálculo de frete.
                     </p>
                 </div>
-                <div className="grid gap-6 md:grid-cols-4">
-                    <div className="flex flex-col gap-2">
-                        <label htmlFor="width" className="font-october text-xl uppercase leading-none text-black">
-                            Largura (cm)
-                        </label>
-                        <input
-            id="width"
-            name="width"
-            type="number"
-            min="0"
-            step="0.1"
-            className="w-full rounded-xl border border-black bg-white px-4 pb-3 pt-10 text-black outline-none focus:ring-2 focus:ring-black/15"
-                        />
-                    </div>
-                    <div className="flex flex-col gap-2">
-                        <label htmlFor="height" className="font-october text-xl uppercase leading-none text-black">
-                            Altura (cm)
-                        </label>
-                        <input
-            id="height"
-            name="height"
-            type="number"
-            min="0"
-            step="0.1"
-            className="w-full rounded-xl border border-black bg-white px-4 pb-3 pt-10 text-black outline-none focus:ring-2 focus:ring-black/15"
-                        />
-                    </div>
-                    <div className="flex flex-col gap-2">
-                        <label htmlFor="length" className="font-october text-xl uppercase leading-none text-black">
-                            Comprimento (cm)
-                        </label>
-                        <input
-            id="length"
-            name="length"
-            type="number"
-            min="0"
-            step="0.1"
-            className="w-full rounded-xl border border-black bg-white px-4 pb-3 pt-10 text-black outline-none focus:ring-2 focus:ring-black/15"
-                        />
-                    </div>
-                    <div className="flex flex-col gap-2">
-                        <label htmlFor="weight" className="font-october text-xl uppercase leading-none text-black">
-                            Peso (g)
-                        </label>
-                        <input
-            id="weight"
-            name="weight"
-            type="number"
-            min="0"
-            step="1"
-            className="w-full rounded-xl border border-black bg-white px-4 pb-3 pt-10 text-black outline-none focus:ring-2 focus:ring-black/15"
-                        />
-                    </div>
-                </div>
+                <ProductPackageFields />
             </div>
             <div className="flex flex-col gap-3 rounded-xl border border-black bg-white p-5 shadow-[-5px_5px_0_0_#000]">
                 <div className="flex items-center gap-3">

@@ -11,6 +11,7 @@ import { useRouter } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/client";
 
+import { ProductPackageFields } from "@/components/products/product-package-fields";
 import {
     PRODUCT_FORMATS,
     PRODUCT_GENRES,
@@ -504,55 +505,7 @@ export function EditProductForm({
                     </p>
                 </div>
 
-                <div className="grid gap-6 md:grid-cols-4">
-                    <Field
-                        label="Largura (cm)"
-                        name="width"
-                        type="number"
-                        min="0"
-                        step="0.1"
-                        defaultValue={
-                            product.width ??
-                            ""
-                        }
-                    />
-
-                    <Field
-                        label="Altura (cm)"
-                        name="height"
-                        type="number"
-                        min="0"
-                        step="0.1"
-                        defaultValue={
-                            product.height ??
-                            ""
-                        }
-                    />
-
-                    <Field
-                        label="Comprimento (cm)"
-                        name="length"
-                        type="number"
-                        min="0"
-                        step="0.1"
-                        defaultValue={
-                            product.length ??
-                            ""
-                        }
-                    />
-
-                    <Field
-                        label="Peso (g)"
-                        name="weight"
-                        type="number"
-                        min="0"
-                        step="1"
-                        defaultValue={
-                            product.weight ??
-                            ""
-                        }
-                    />
-                </div>
+                <ProductPackageFields key={product.id} initialValues={product} />
 
                 <div className="flex flex-col gap-3">
                     <label className="flex w-fit cursor-pointer items-center gap-3">
