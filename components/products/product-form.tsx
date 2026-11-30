@@ -34,8 +34,10 @@ export function ProductForm() {
         useState<File[]>([]);
     const [isLoading, setIsLoading] =
         useState(false);
-    const [isAnalyzing, setIsAnalyzing] =
-        useState(false);
+    const [analysisSource, setAnalysisSource] = useState<"image" | "name" | null>(null);
+    const isAnalyzing = analysisSource !== null;
+    const [searchReference, setSearchReference] = useState<{ title: string; url: string } | null>(null);
+    const [nameSearchError, setNameSearchError] = useState<string | null>(null);
     const [analysis, setAnalysis] =
         useState<ProductAnalysis | null>(
             null,
@@ -115,67 +117,78 @@ export function ProductForm() {
             product.format,
         );
     }
-    async function handleAnalyze() {
-        if (!images[0]) {
-            setError(
-                "Selecione uma imagem primeiro.",
-            );
-            return;
-        }
-        setIsAnalyzing(true);
+    async function analyzeProduct(source: "image" | "name", body: FormData | string) {
+        setAnalysisSource(source);
         setError(null);
+        setNameSearchError(null);
+        setSearchReference(null);
         setAnalysis(null);
+
+        const isNameSearch = source === "name";
+        const fallbackError = isNameSearch
+            ? "Erro ao pesquisar disco por nome."
+            : "Erro ao analisar imagem.";
+
         try {
-            const formData =
-            new FormData();
-            formData.append(
-                "image",
-                images[0],
+            const response = await fetch(
+                isNameSearch ? "/api/admin/products/search" : "/api/admin/products/analyze",
+                typeof body === "string"
+                    ? { method: "POST", headers: { "Content-Type": "application/json" }, body }
+                    : { method: "POST", body },
             );
-            const response =
-                await fetch(
-                    "/api/admin/products/analyze",
-                    {
-                        method: "POST",
-                        body: formData,
-                    },
-                );
-            const result =
-                await response.json();
+            const result = await response.json();
             if (!response.ok) {
-                throw new Error(
-                    result.error ??
-                        "Erro ao analisar imagem.",
-                );
+                throw new Error(result.error ?? fallbackError);
             }
-            console.log(
-                "Produto identificado:",
-                result,
-            );
-            const product =
-                result as ProductAnalysis;
+
+            const { source: reference, ...product } = result as ProductAnalysis & {
+                source?: { title: string; url: string };
+            };
+            if (isNameSearch && reference) setSearchReference(reference);
             setAnalysis(product);
-            fillFormWithAnalysis(
-                product,
-            );
+            fillFormWithAnalysis(product);
         } catch (error) {
-            console.error(
-                "Erro ao identificar produto:",
-                error,
-            );
-            setError(
-                error instanceof Error
-                    ? error.message
-                    : "Erro ao analisar imagem.",
-            );
+            const message = error instanceof Error ? error.message : fallbackError;
+            if (isNameSearch) {
+                setNameSearchError(message);
+            } else {
+                setError(message);
+            }
         } finally {
-            setIsAnalyzing(false);
+            setAnalysisSource(null);
         }
     }
+
+    function handleAnalyze() {
+        const image = images[0];
+        if (!image) return;
+
+        const formData = new FormData();
+        formData.append("image", image);
+        void analyzeProduct("image", formData);
+    }
+
+    function handleNameSearch() {
+        if (!formRef.current) return;
+
+        const formData = new FormData(formRef.current);
+        const name = String(formData.get("name") ?? "").trim();
+        const artist = String(formData.get("artist") ?? "").trim();
+        if (!name) {
+            setNameSearchError("Informe o nome do disco para pesquisar.");
+            const nameField = formRef.current.elements.namedItem("name");
+            if (nameField instanceof HTMLInputElement) nameField.focus();
+            return;
+        }
+
+        void analyzeProduct("name", JSON.stringify({ name, artist }));
+    }
+
     async function handleSubmit(
             e: React.FormEvent<HTMLFormElement>,
     ) {
         e.preventDefault();
+        if (isAnalyzing || isLoading) return;
         setIsLoading(true);
         setError(null);
         const formData =
@@ -423,6 +436,7 @@ export function ProductForm() {
             name="name"
             type="text"
             required
+            aria-describedby={nameSearchError ? "product-name-search-error" : undefined}
             className="w-full rounded-xl border border-black bg-white px-4 pb-3 pt-10 text-black outline-none focus:ring-2 focus:ring-black/15"
                 />
             </div>
@@ -437,6 +451,21 @@ export function ProductForm() {
             required
             className="w-full rounded-xl border border-black bg-white px-4 pb-3 pt-10 text-black outline-none focus:ring-2 focus:ring-black/15"
                 />
+            </div>
+            <div className="flex flex-col items-start gap-2">
+                <button
+                    type="button"
+                    onClick={handleNameSearch}
+                    disabled={isAnalyzing || isLoading}
+                    className="rounded-xl border border-black bg-white px-5 py-3 text-sm font-medium text-black shadow-[-5px_5px_0_0_#000] transition-all hover:-translate-y-1 hover:shadow-[-5px_9px_0_0_#000] disabled:opacity-50"
+                >
+                    {analysisSource === "name" ? "Pesquisando..." : "Buscar disco pelo nome com IA"}
+                </button>
+                {nameSearchError && (
+                    <p id="product-name-search-error" role="alert" className="text-sm text-red-600">
+                        {nameSearchError}
+                    </p>
+                )}
             </div>
             <div className="flex flex-col gap-2">
                 <label htmlFor="label" className="text-xl uppercase leading-none text-black">
@@ -754,12 +783,13 @@ export function ProductForm() {
                     }
             disabled={
                         isAnalyzing ||
+                        isLoading ||
                         images.length ===
                             0
                     }
             className="mt-2 w-fit rounded-xl border border-black bg-white px-5 py-3 font-medium shadow-[-5px_5px_0_0_#000] transition-all hover:-translate-y-1 hover:shadow-[-5px_9px_0_0_#000] disabled:opacity-50"
                 >
-                    {isAnalyzing
+                    {analysisSource === "image"
                         ? "Identificando..."
                         : "Identificar com IA"}
                 </button>
@@ -825,6 +855,19 @@ export function ProductForm() {
                                 "Não identificado"}
                         </div>
                     </div>
+                    {searchReference && (
+                        <p className="mt-4 text-sm">
+                            Fonte:{" "}
+                            <a
+                                href={searchReference.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="underline underline-offset-2"
+                            >
+                                {searchReference.title} — Wikipédia
+                            </a>
+                        </p>
+                    )}
                     <details className="mt-4 border-t border-black pt-4">
                         <summary className="cursor-pointer text-xs">
                             Ver JSON retornado

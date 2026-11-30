@@ -7,8 +7,8 @@ import {
     requireProductManager,
 } from "@/lib/auth";
 
-export default function NewProductPage() {
-    requireProductManager();
+export default async function NewProductPage() {
+    await requireProductManager();
 
     return (
         <main className="min-h-screen p-6 md:p-10">
