@@ -49,12 +49,12 @@ export function Sidebar({ mobile = false }: SidebarProps) {
     const [expanded, setExpanded] = useState(true);
 
     const [openSections, setOpenSections] = useState<Record<FilterSection, boolean>>({
-        genre: !mobile,
-        format: !mobile,
-        condition: !mobile,
-        availability: !mobile,
-        country: !mobile,
-        year: !mobile,
+        genre: false,
+        format: false,
+        condition: false,
+        availability: false,
+        country: false,
+        year: false,
     });
 
     useEffect(() => {
@@ -370,7 +370,10 @@ export function Sidebar({ mobile = false }: SidebarProps) {
                     </span>
                 </button>
 
-                <div className={sectionContentClassName(section)}>
+                <div
+                    className={sectionContentClassName(section)}
+                    inert={!openSections[section]}
+                >
                     <div className="overflow-hidden">
                         {content}
                     </div>
