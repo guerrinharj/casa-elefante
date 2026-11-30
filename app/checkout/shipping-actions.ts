@@ -1,4 +1,3 @@
-
 "use server";
 
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -48,6 +47,36 @@ type MelhorEnvioResponse = {
 
 const MELHOR_ENVIO_URL =
     "https://sandbox.melhorenvio.com.br/api/v2/me/shipment/calculate";
+
+const unavailableQuote = {
+    success: false,
+    error: "O serviço de frete está indisponível no momento. Tente novamente em instantes.",
+} as const;
+
+async function requestQuote(token: string, body: string) {
+    const request = () =>
+        fetch(MELHOR_ENVIO_URL, {
+            method: "POST",
+            headers: {
+                Accept: "application/json",
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`,
+                "User-Agent": "Casa Elefante (contato@casaelefante.com.br)",
+            },
+            body,
+            cache: "no-store",
+            signal: AbortSignal.timeout(8000),
+        });
+
+    const response = await request().catch(() => null);
+    if (response && ![408, 500, 502, 503, 504].includes(response.status)) {
+        return response;
+    }
+
+    await response?.body?.cancel().catch(() => undefined);
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    return request();
+}
 
 export async function calculateShipping(
     input: CalculateShippingInput,
@@ -164,9 +193,10 @@ export async function calculateShipping(
         process.env.MELHOR_ENVIO_ACCESS_TOKEN?.trim();
 
     const originPostalCode =
-        process.env.MELHOR_ENVIO_ORIGIN_CEP;
+        process.env.MELHOR_ENVIO_ORIGIN_CEP?.replace(/\D/g, "");
 
-    if (!token || !originPostalCode) {
+    if (!token || originPostalCode?.length !== 8) {
+        console.error("Melhor Envio: token ausente ou CEP de origem inválido.");
         return {
             success: false,
             error: "O cálculo de frete ainda não está configurado.",
@@ -188,31 +218,20 @@ export async function calculateShipping(
             },
         };
 
-        const response = await fetch(
-            MELHOR_ENVIO_URL,
-            {
-                method: "POST",
-                headers: {
-                    Accept: "application/json",
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${token}`,
-                    "User-Agent":
-                        "Casa Elefante (contato@casaelefante.com.br)",
-                },
-                body: JSON.stringify(payload),
-                cache: "no-store",
-            },
-        );
+        const response = await requestQuote(token, JSON.stringify(payload));
 
         if (!response.ok) {
-            return {
-                success: false,
-                error: "Não foi possível calcular o frete.",
-            };
+            console.error("Melhor Envio: cotação recusada.", { status: response.status });
+            return unavailableQuote;
         }
 
         const data: MelhorEnvioResponse[] =
             await response.json();
+
+        if (!Array.isArray(data)) {
+            console.error("Melhor Envio: formato inesperado na resposta de cotação.");
+            return unavailableQuote;
+        }
 
         const options = data
             .filter(
@@ -240,6 +259,7 @@ export async function calculateShipping(
                         service.company?.name ?? "",
                 }),
             )
+            .filter((option) => Number.isFinite(option.price) && option.price >= 0)
             .sort(
                 (a, b) => a.price - b.price,
             );
@@ -255,10 +275,10 @@ export async function calculateShipping(
             success: true,
             options,
         };
-    } catch {
-        return {
-            success: false,
-            error: "Não foi possível calcular o frete.",
-        };
+    } catch (error) {
+        console.error("Melhor Envio: falha ao consultar a cotação.", {
+            type: error instanceof Error ? error.name : typeof error,
+        });
+        return unavailableQuote;
     }
 }
