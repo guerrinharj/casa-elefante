@@ -3,7 +3,7 @@ import {
     NextResponse,
 } from "next/server";
 
-import { createClient } from "@/lib/supabase/server";
+import { getStoreStaff } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 type RouteContext = {
@@ -16,16 +16,7 @@ export async function PATCH(
     request: NextRequest,
     context: RouteContext,
 ) {
-    /*
-     * Verifica se existe usuário autenticado.
-     */
-
-    const authClient =
-        await createClient();
-
-    const {
-        data: { user },
-    } = await authClient.auth.getUser();
+    const { user, profile } = await getStoreStaff();
 
     if (!user) {
         return NextResponse.json(
@@ -36,6 +27,10 @@ export async function PATCH(
                 status: 401,
             },
         );
+    }
+
+    if (!profile) {
+        return NextResponse.json({ error: "Acesso não autorizado." }, { status: 403 });
     }
 
     /*

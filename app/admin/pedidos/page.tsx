@@ -20,6 +20,8 @@ export default function AdminOrdersPage() {
     const [orders, setOrders] =
         useState<Order[]>([]);
 
+    const [isAdmin, setIsAdmin] = useState(false);
+
     const [page, setPage] =
         useState(0);
 
@@ -60,6 +62,8 @@ export default function AdminOrdersPage() {
 
             const data =
                 await response.json();
+
+            setIsAdmin(data.isAdmin === true);
 
             const newOrders: Order[] =
                 data.orders ?? [];
@@ -256,6 +260,7 @@ export default function AdminOrdersPage() {
                             <OrderCard
                                 key={order.id}
                                 order={order}
+                                isAdmin={isAdmin}
                                 onShippedChange={
                                     handleShippedChange
                                 }

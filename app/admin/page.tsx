@@ -2,14 +2,14 @@
 import Link from "next/link";
 
 import {
-    requireProductManager,
+    requireStoreStaff,
 } from "@/lib/auth";
 
 export default async function AdminPage() {
     const {
         user,
         profile,
-    } = await requireProductManager();
+    } = await requireStoreStaff();
 
     const isCollaborator =
         profile.role === "collaborator";
@@ -86,57 +86,33 @@ export default async function AdminPage() {
 
                     {/* PEDIDOS */}
 
-                    {isCollaborator ? (
-                        <div className={disabledCardClassName}>
-                            <h2 className="font-october text-4xl uppercase leading-none md:text-5xl">
-                                Pedidos
-                            </h2>
+                    <Link
+                        href="/admin/pedidos"
+                        className={cardClassName}
+                    >
+                        <h2 className="font-october text-4xl uppercase leading-none md:text-5xl">
+                            Pedidos
+                        </h2>
 
-                            <p className="mt-3 text-sm text-black/70">
-                                Visualizar e gerenciar pedidos.
-                            </p>
-                        </div>
-                    ) : (
-                        <Link
-                            href="/admin/pedidos"
-                            className={cardClassName}
-                        >
-                            <h2 className="font-october text-4xl uppercase leading-none md:text-5xl">
-                                Pedidos
-                            </h2>
-
-                            <p className="mt-3 text-sm text-black/70">
-                                Visualizar e gerenciar pedidos.
-                            </p>
-                        </Link>
-                    )}
+                        <p className="mt-3 text-sm text-black/70">
+                            Visualizar e gerenciar pedidos.
+                        </p>
+                    </Link>
 
                     {/* CUPONS */}
 
-                    {isCollaborator ? (
-                        <div className={disabledCardClassName}>
-                            <h2 className="font-october text-4xl uppercase leading-none md:text-5xl">
-                                Cupons
-                            </h2>
+                    <Link
+                        href="/admin/cupons"
+                        className={cardClassName}
+                    >
+                        <h2 className="font-october text-4xl uppercase leading-none md:text-5xl">
+                            Cupons
+                        </h2>
 
-                            <p className="mt-3 text-sm text-black/70">
-                                Criar e gerenciar cupons de desconto.
-                            </p>
-                        </div>
-                    ) : (
-                        <Link
-                            href="/admin/cupons"
-                            className={cardClassName}
-                        >
-                            <h2 className="font-october text-4xl uppercase leading-none md:text-5xl">
-                                Cupons
-                            </h2>
-
-                            <p className="mt-3 text-sm text-black/70">
-                                Criar e gerenciar cupons de desconto.
-                            </p>
-                        </Link>
-                    )}
+                        <p className="mt-3 text-sm text-black/70">
+                            Criar e gerenciar cupons de desconto.
+                        </p>
+                    </Link>
 
                     {/* ATACADISTAS */}
 

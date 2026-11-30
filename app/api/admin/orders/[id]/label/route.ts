@@ -10,7 +10,7 @@ import {
     rgb,
 } from "pdf-lib";
 
-import { requireAdmin } from "@/lib/auth";
+import { requireStoreStaff } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
@@ -47,7 +47,7 @@ export async function GET(
     },
 ) {
     try {
-        await requireAdmin();
+        await requireStoreStaff();
     } catch {
         return NextResponse.json(
             { error: "Acesso não autorizado." },

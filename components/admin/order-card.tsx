@@ -37,6 +37,7 @@ export type Order = {
 };
 type OrderCardProps = {
     order: Order;
+    isAdmin: boolean;
     onShippedChange: (
 orderId: string,
 shipped: boolean,
@@ -75,8 +76,9 @@ const REFUND_REASONS: {
     },
 ];
 export function OrderCard({
-order,
-onShippedChange,
+    order,
+    isAdmin,
+    onShippedChange,
 }: OrderCardProps) {
     const [fullyRefunded, setFullyRefunded] = useState(false);
     const [refundRequestId, setRefundRequestId] = useState("");
@@ -413,48 +415,50 @@ event: FormEvent<HTMLFormElement>,
                         </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-4">
-                        <button
-                            type="button"
-                            disabled={!isPaid}
-                            onClick={async () => {
-                                if (!window.confirm(
-                                    "Deseja solicitar a emissão da NF-e deste pedido?",
-                                )) {
-                                    return;
-                                }
-                                try {
-                                    const response = await fetch(
-                                        `/api/admin/orders/${order.id}/nfe`,
-                                        {
-                                            method: "POST",
-                                        },
-                                    );
-                                    const data = await response.json();
-                                    if (!response.ok) {
-                                        throw new Error(
-                                            data.error ??
-                                            "Erro ao gerar NF-e.",
+                        {isAdmin && (
+                            <button
+                                type="button"
+                                disabled={!isPaid}
+                                onClick={async () => {
+                                    if (!window.confirm(
+                                        "Deseja solicitar a emissão da NF-e deste pedido?",
+                                    )) {
+                                        return;
+                                    }
+                                    try {
+                                        const response = await fetch(
+                                            `/api/admin/orders/${order.id}/nfe`,
+                                            {
+                                                method: "POST",
+                                            },
+                                        );
+                                        const data = await response.json();
+                                        if (!response.ok) {
+                                            throw new Error(
+                                                data.error ??
+                                                "Erro ao gerar NF-e.",
+                                            );
+                                        }
+                                        alert(
+                                            "Solicitação de emissão de NF-e enviada.",
+                                        );
+                                    } catch (error) {
+                                        alert(
+                                            error instanceof Error
+                                                ? error.message
+                                                : "Erro ao gerar NF-e.",
                                         );
                                     }
-                                    alert(
-                                        "Solicitação de emissão de NF-e enviada.",
-                                    );
-                                } catch (error) {
-                                    alert(
-                                        error instanceof Error
-                                            ? error.message
-                                            : "Erro ao gerar NF-e.",
-                                    );
-                                }
-                            }}
-                            className={`rounded-xl border border-black bg-white px-4 py-3  text-xl  leading-none text-black shadow-[-4px_4px_0_0_#000] transition-all duration-200 ${
-                                isPaid
-                                    ? "hover:-translate-y-1 hover:shadow-[-4px_8px_0_0_#000]"
-                                    : "cursor-not-allowed opacity-40"
-                            }`}
-                        >
-                            Gerar NF-e
-                        </button>
+                                }}
+                                className={`rounded-xl border border-black bg-white px-4 py-3  text-xl  leading-none text-black shadow-[-4px_4px_0_0_#000] transition-all duration-200 ${
+                                    isPaid
+                                        ? "hover:-translate-y-1 hover:shadow-[-4px_8px_0_0_#000]"
+                                        : "cursor-not-allowed opacity-40"
+                                }`}
+                            >
+                                Gerar NF-e
+                            </button>
+                        )}
                         <a
                             href={`/api/admin/orders/${order.id}/label`}
                             target="_blank"
@@ -463,18 +467,20 @@ event: FormEvent<HTMLFormElement>,
                         >
                             Gerar etiqueta
                         </a>
-                        <button
-                            type="button"
-                            onClick={openRefund}
-                            disabled={!isPaid || totalCents <= 0}
-                            className={`rounded-xl border border-black bg-white px-4 py-3  text-xl  leading-none text-black shadow-[-4px_4px_0_0_#000] transition-all duration-200 ${
-                                isPaid && totalCents > 0
-                                    ? "hover:-translate-y-1 hover:shadow-[-4px_8px_0_0_#000]"
-                                    : "cursor-not-allowed opacity-40"
-                            }`}
-                        >
-                            Reembolso
-                        </button>
+                        {isAdmin && (
+                            <button
+                                type="button"
+                                onClick={openRefund}
+                                disabled={!isPaid || totalCents <= 0}
+                                className={`rounded-xl border border-black bg-white px-4 py-3  text-xl  leading-none text-black shadow-[-4px_4px_0_0_#000] transition-all duration-200 ${
+                                    isPaid && totalCents > 0
+                                        ? "hover:-translate-y-1 hover:shadow-[-4px_8px_0_0_#000]"
+                                        : "cursor-not-allowed opacity-40"
+                                }`}
+                            >
+                                Reembolso
+                            </button>
+                        )}
                         <button
                             type="button"
                             onClick={() =>

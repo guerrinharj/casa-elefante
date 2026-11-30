@@ -1,5 +1,5 @@
-
 import Link from "next/link";
+import { requireStoreStaff } from "@/lib/auth";
 
 import {
     notFound,
@@ -22,6 +22,8 @@ type EditCouponPageProps = {
 export default async function EditCouponPage({
     params,
 }: EditCouponPageProps) {
+    await requireStoreStaff();
+
     const { id } = await params;
 
     const supabase =

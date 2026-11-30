@@ -1,3 +1,4 @@
+import { requireStoreStaff } from "@/lib/auth";
 
 import Link from "next/link";
 
@@ -74,6 +75,7 @@ const actionClassName =
     "inline-flex items-center justify-center rounded-lg border border-black bg-white px-4 py-2 text-sm font-medium text-black shadow-[-3px_3px_0_0_#000] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[-3px_5px_0_0_#000]";
 
 export default async function AdminCouponsPage() {
+    await requireStoreStaff();
     const supabase =
         await createClient();
 
@@ -81,6 +83,8 @@ export default async function AdminCouponsPage() {
         formData: FormData,
     ) {
         "use server";
+
+        await requireStoreStaff();
 
         const couponId =
             formData.get("couponId");

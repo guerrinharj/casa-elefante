@@ -123,8 +123,8 @@ async function sendCollaboratorInvite({
                 </p>
 
                 <p>
-                    Como colaborador, você poderá adicionar,
-                    editar e remover produtos do catálogo.
+                    Como colaborador, você poderá gerenciar produtos,
+                    pedidos e cupons de desconto.
                 </p>
 
                 <p style="margin: 32px 0;">

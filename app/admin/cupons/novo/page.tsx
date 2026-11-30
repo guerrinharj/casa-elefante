@@ -1,11 +1,13 @@
-
 import Link from "next/link";
+import { requireStoreStaff } from "@/lib/auth";
 
 import {
     CouponForm,
 } from "@/components/admin/coupon-form";
 
-export default function NewCouponPage() {
+export default async function NewCouponPage() {
+    await requireStoreStaff();
+
     return (
         <main className="min-h-screen p-6 text-black md:p-10">
             <div className="mx-auto flex max-w-3xl flex-col gap-8">

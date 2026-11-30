@@ -3,7 +3,7 @@ import {
     NextResponse,
 } from "next/server";
 
-import { createClient } from "@/lib/supabase/server";
+import { getStoreStaff } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const ORDERS_PER_PAGE = 20;
@@ -11,17 +11,7 @@ const ORDERS_PER_PAGE = 20;
 export async function GET(
     request: NextRequest,
 ) {
-    /*
-     * Client normal apenas para verificar
-     * se existe usuário autenticado.
-     */
-
-    const authClient =
-        await createClient();
-
-    const {
-        data: { user },
-    } = await authClient.auth.getUser();
+    const { user, profile } = await getStoreStaff();
 
     if (!user) {
         return NextResponse.json(
@@ -32,6 +22,10 @@ export async function GET(
                 status: 401,
             },
         );
+    }
+
+    if (!profile) {
+        return NextResponse.json({ error: "Acesso não autorizado." }, { status: 403 });
     }
 
     /*
@@ -158,6 +152,7 @@ export async function GET(
     ) {
         return NextResponse.json({
             orders: [],
+            isAdmin: profile.role === "admin",
             hasMore: false,
         });
     }
@@ -356,6 +351,7 @@ export async function GET(
     return NextResponse.json({
         orders:
             ordersWithItems,
+        isAdmin: profile.role === "admin",
 
         hasMore:
             orders.length ===

@@ -49,51 +49,35 @@ export async function requireAdmin() {
     };
 }
 
-export async function requireProductManager() {
-    const supabase =
-        await createClient();
+export async function getStoreStaff() {
+    const supabase = await createClient();
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
 
-    const {
-        data: {
-            user,
-        },
-    } =
-        await supabase.auth.getUser();
-
-    if (!user) {
-        redirect("/login");
+    if (authError || !user) {
+        return { user: null, profile: null };
     }
 
-    const {
-        data: profile,
-        error,
-    } = await supabase
+    const { data: profile, error } = await supabase
         .from("profiles")
-        .select(
-            "name, role",
-        )
-        .eq(
-            "id",
-            user.id,
-        )
+        .select("name, role")
+        .eq("id", user.id)
         .single();
 
-    if (
-        error ||
-        !profile ||
-        ![
-            "admin",
-            "collaborator",
-        ].includes(profile.role)
-    ) {
-        redirect("/");
+    if (error || (profile?.role !== "admin" && profile?.role !== "collaborator")) {
+        return { user, profile: null };
     }
 
-    return {
-        user,
-        profile,
-    };
+    return { user, profile };
 }
+
+export async function requireStoreStaff() {
+    const { user, profile } = await getStoreStaff();
+    if (!user) redirect("/login");
+    if (!profile) redirect("/");
+    return { user, profile };
+}
+
+export const requireProductManager = requireStoreStaff;
 
 export async function getUserAccess() {
     const supabase =
