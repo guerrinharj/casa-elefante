@@ -33,22 +33,22 @@ export default async function EditProductPage({
     }
 
     return (
-        <main className="p-6">
+        <main className="p-6 text-black">
             <div className="mx-auto flex max-w-3xl flex-col gap-8">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-4">
                     <div>
-                        <h1 className="text-3xl font-medium">
+                        <h1 className="font-october text-5xl uppercase leading-none md:text-6xl">
                             Editar produto
                         </h1>
 
-                        <p className="mt-1 text-sm text-black/60">
+                        <p className="mt-2 text-sm">
                             {product.artist} — {product.name}
                         </p>
                     </div>
 
                     <Link
                         href="/admin/produtos"
-                        className="text-sm underline underline-offset-4"
+                        className="rounded-xl border border-black bg-white px-4 py-2 text-sm font-medium text-black shadow-[-3px_3px_0_0_#000] transition-transform hover:-translate-y-0.5"
                     >
                         Voltar
                     </Link>

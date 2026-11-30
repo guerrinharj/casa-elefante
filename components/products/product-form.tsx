@@ -415,7 +415,7 @@ export function ProductForm() {
             className="flex flex-col gap-6 text-black"
         >
             <div className="flex flex-col gap-2">
-                <label htmlFor="name" className="font-october text-xl uppercase leading-none text-black">
+                <label htmlFor="name" className="text-xl uppercase leading-none text-black">
                     Nome
                 </label>
                 <input
@@ -427,7 +427,7 @@ export function ProductForm() {
                 />
             </div>
             <div className="flex flex-col gap-2">
-                <label htmlFor="artist" className="font-october text-xl uppercase leading-none text-black">
+                <label htmlFor="artist" className="text-xl uppercase leading-none text-black">
                     Artista
                 </label>
                 <input
@@ -439,7 +439,7 @@ export function ProductForm() {
                 />
             </div>
             <div className="flex flex-col gap-2">
-                <label htmlFor="label" className="font-october text-xl uppercase leading-none text-black">
+                <label htmlFor="label" className="text-xl uppercase leading-none text-black">
                     Selo
                 </label>
                 <input
@@ -450,7 +450,7 @@ export function ProductForm() {
                 />
             </div>
             <div className="flex flex-col gap-2">
-                <label htmlFor="catalog_number" className="font-october text-xl uppercase leading-none text-black">
+                <label htmlFor="catalog_number" className="text-xl uppercase leading-none text-black">
                     Número de catálogo
                 </label>
                 <input
@@ -463,7 +463,7 @@ export function ProductForm() {
             </div>
             <div className="grid gap-6 md:grid-cols-2">
                 <div className="flex flex-col gap-2">
-                    <label htmlFor="country" className="font-october text-xl uppercase leading-none text-black">
+                    <label htmlFor="country" className="text-xl uppercase leading-none text-black">
                         País
                     </label>
                     <input
@@ -475,7 +475,7 @@ export function ProductForm() {
                     />
                 </div>
                 <div className="flex flex-col gap-2">
-                    <label htmlFor="year" className="font-october text-xl uppercase leading-none text-black">
+                    <label htmlFor="year" className="text-xl uppercase leading-none text-black">
                         Ano
                     </label>
                     <input
@@ -490,7 +490,7 @@ export function ProductForm() {
             </div>
             <div className="grid gap-6 md:grid-cols-2">
                 <div className="flex flex-col gap-2">
-                    <label htmlFor="price" className="font-october text-xl uppercase leading-none text-black">
+                    <label htmlFor="price" className="text-xl uppercase leading-none text-black">
                         Preço
                     </label>
                     <input
@@ -507,7 +507,7 @@ export function ProductForm() {
                     </p>
                 </div>
                 <div className="flex flex-col gap-2">
-                    <label htmlFor="wholesale_price" className="font-october text-xl uppercase leading-none text-black">
+                    <label htmlFor="wholesale_price" className="text-xl uppercase leading-none text-black">
                         Preço de atacado
                     </label>
                     <input
@@ -527,7 +527,7 @@ export function ProductForm() {
                 </div>
             </div>
             <div className="flex flex-col gap-2">
-                <label htmlFor="genre" className="font-october text-xl uppercase leading-none text-black">
+                <label htmlFor="genre" className="text-xl uppercase leading-none text-black">
                     Gênero
                 </label>
                 <select
@@ -562,7 +562,7 @@ export function ProductForm() {
                 </select>
             </div>
             <div className="flex flex-col gap-2">
-                <label htmlFor="format" className="font-october text-xl uppercase leading-none text-black">
+                <label htmlFor="format" className="text-xl uppercase leading-none text-black">
                     Formato
                 </label>
                 <select
@@ -597,7 +597,7 @@ export function ProductForm() {
                 </select>
             </div>
             <div className="flex flex-col gap-2">
-                <label htmlFor="description" className="font-october text-xl uppercase leading-none text-black">
+                <label htmlFor="description" className="text-xl uppercase leading-none text-black">
                     Descrição
                 </label>
                 <textarea
@@ -609,7 +609,7 @@ export function ProductForm() {
             </div>
             <div className="grid gap-6 md:grid-cols-2">
                 <div className="flex flex-col gap-2">
-                    <label htmlFor="stock" className="font-october text-xl uppercase leading-none text-black">
+                    <label htmlFor="stock" className="text-xl uppercase leading-none text-black">
                         Estoque
                     </label>
                     <input
@@ -625,7 +625,7 @@ export function ProductForm() {
                     />
                 </div>
                 <div className="flex flex-col gap-2">
-                    <label htmlFor="condition" className="font-october text-xl uppercase leading-none text-black">
+                    <label htmlFor="condition" className="text-xl uppercase leading-none text-black">
                         Condição
                     </label>
                     <input
@@ -657,7 +657,7 @@ export function ProductForm() {
             type="checkbox"
             className="h-4 w-4"
                     />
-                    <label htmlFor="pre_order" className="font-october text-xl uppercase leading-none text-black">
+                    <label htmlFor="pre_order" className="text-xl uppercase leading-none text-black">
                         Produto em pré-venda
                     </label>
                 </div>
@@ -668,7 +668,7 @@ export function ProductForm() {
             type="checkbox"
             className="h-4 w-4"
                     />
-                    <label htmlFor="is_featured" className="font-october text-xl uppercase leading-none text-black">
+                    <label htmlFor="is_featured" className="text-xl uppercase leading-none text-black">
                         Produto destacado
                     </label>
                 </div>
@@ -679,13 +679,13 @@ export function ProductForm() {
             type="checkbox"
             className="h-4 w-4"
                     />
-                    <label htmlFor="wholesale_only" className="font-october text-xl uppercase leading-none text-black">
+                    <label htmlFor="wholesale_only" className="text-xl uppercase leading-none text-black">
                         Exclusivo para atacadistas
                     </label>
                 </div>
             </div>
             <div className="flex flex-col gap-3 rounded-xl border border-black bg-white p-5 shadow-[-5px_5px_0_0_#000]">
-                <label htmlFor="images" className="font-october text-xl uppercase leading-none text-black">
+                <label htmlFor="images" className="text-xl uppercase leading-none text-black">
                     Imagens
                 </label>
                 <input

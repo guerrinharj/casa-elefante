@@ -17,6 +17,10 @@ import {
     PRODUCT_GENRES,
 } from "@/lib/products";
 
+const cardClassName = "rounded-xl border border-black bg-white p-5 text-black shadow-[-5px_5px_0_0_#000]";
+const fieldClassName = "w-full rounded-xl border border-black bg-white px-3 py-2 text-black outline-none focus:ring-2 focus:ring-black/15";
+const removeImageClassName = "absolute right-2 top-2 z-10 flex h-7 w-7 items-center justify-center rounded-md border border-black bg-white text-lg leading-none text-black shadow-[-2px_2px_0_0_#000] hover:bg-neutral-100";
+
 type Product = {
     id: string;
     name: string;
@@ -367,9 +371,9 @@ export function EditProductForm({
     return (
         <form
             onSubmit={handleSubmit}
-            className="flex flex-col gap-8"
+            className="flex flex-col gap-8 text-black"
         >
-            <div className="grid gap-6 md:grid-cols-2">
+            <div className={`${cardClassName} grid gap-6 md:grid-cols-2`}>
                 <Field
                     label="Nome"
                     name="name"
@@ -493,13 +497,13 @@ export function EditProductForm({
                 />
             </div>
 
-            <div className="flex flex-col gap-4">
+            <div className={`${cardClassName} flex flex-col gap-4`}>
                 <div>
-                    <h2 className="text-lg font-medium">
+                    <h2 className="font-october text-4xl uppercase leading-none md:text-5xl">
                         Dimensões e peso
                     </h2>
 
-                    <p className="text-sm text-black/50">
+                    <p className="mt-1 text-sm">
                         Informações utilizadas
                         para cálculo de frete.
                     </p>
@@ -555,13 +559,13 @@ export function EditProductForm({
                 </div>
             </div>
 
-            <div className="flex flex-col gap-4">
+            <div className={`${cardClassName} flex flex-col gap-4`}>
                 <div>
-                    <h2 className="text-lg font-medium">
+                    <h2 className="font-october text-4xl uppercase leading-none md:text-5xl">
                         Imagens
                     </h2>
 
-                    <p className="text-sm text-black/50">
+                    <p className="mt-1 text-sm">
                         A primeira imagem será
                         usada como capa do
                         produto.
@@ -579,7 +583,7 @@ export function EditProductForm({
                                     key={
                                         image
                                     }
-                                    className="relative aspect-square overflow-hidden border border-black"
+                                    className="relative aspect-square overflow-hidden rounded-lg border border-black bg-white"
                                 >
                                     <Image
                                         src={
@@ -598,7 +602,7 @@ export function EditProductForm({
                                                 image,
                                             )
                                         }
-                                        className="absolute right-2 top-2 z-10 flex h-7 w-7 items-center justify-center bg-[#FFFDE9] text-lg leading-none"
+                                        className={removeImageClassName}
                                     >
                                         ×
                                     </button>
@@ -624,7 +628,7 @@ export function EditProductForm({
                                 return (
                                     <div
                                         key={`${file.name}-${index}`}
-                                        className="relative aspect-square overflow-hidden border border-black"
+                                        className="relative aspect-square overflow-hidden rounded-lg border border-black bg-white"
                                     >
                                         <Image
                                             src={
@@ -646,12 +650,12 @@ export function EditProductForm({
                                                     index,
                                                 )
                                             }
-                                            className="absolute right-2 top-2 z-10 flex h-7 w-7 items-center justify-center bg-[#FFFDE9] text-lg leading-none"
+                                            className={removeImageClassName}
                                         >
                                             ×
                                         </button>
 
-                                        <span className="absolute bottom-0 left-0   px-2 py-1 text-xs text-white">
+                                        <span className="absolute bottom-0 left-0 rounded-tr-md border-r border-t border-black bg-white px-2 py-1 text-xs text-black">
                                             Nova
                                         </span>
                                     </div>
@@ -661,7 +665,7 @@ export function EditProductForm({
                     </div>
                 )}
 
-                <label className="flex cursor-pointer items-center justify-center border border-dashed border-black px-6 py-10 text-sm transition-colors   hover:text-white">
+                <label className="flex cursor-pointer items-center justify-center rounded-xl border border-dashed border-black bg-white px-6 py-10 text-sm text-black transition-colors hover:bg-neutral-100 focus-within:ring-2 focus-within:ring-black/20">
                     Adicionar imagens
 
                     <input
@@ -671,7 +675,7 @@ export function EditProductForm({
                         onChange={
                             handleImagesChange
                         }
-                        className="hidden"
+                        className="sr-only"
                     />
                 </label>
 
@@ -687,7 +691,7 @@ export function EditProductForm({
                             ""
                         }
                         rows={8}
-                        className="w-full resize-y border border-black bg-transparent px-3 py-2 outline-none"
+                        className={`${fieldClassName} resize-y`}
                     />
                 </label>
             </div>
@@ -702,7 +706,7 @@ export function EditProductForm({
                 <button
                     type="submit"
                     disabled={loading}
-                    className="border border-black px-6 py-3 text-sm transition-colors   hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+                    className="rounded-xl border border-black bg-white px-6 py-3 text-sm font-medium text-black shadow-[-5px_5px_0_0_#000] transition-all hover:-translate-y-1 hover:shadow-[-5px_9px_0_0_#000] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-[-5px_5px_0_0_#000]"
                 >
                     {loading
                         ? "Salvando..."
@@ -749,7 +753,7 @@ function Field({
                 required={required}
                 min={min}
                 step={step}
-                className="w-full border border-black bg-transparent px-3 py-2 outline-none"
+                className={fieldClassName}
             />
         </label>
     );
@@ -782,7 +786,7 @@ function SelectField({
                     defaultValue
                 }
                 required={required}
-                className="w-full border border-black bg-transparent px-3 py-2 outline-none"
+                className={fieldClassName}
             >
                 <option value="">
                     Selecione
