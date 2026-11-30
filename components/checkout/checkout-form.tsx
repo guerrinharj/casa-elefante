@@ -38,7 +38,7 @@ const inputClassName = `
     outline-none transition-shadow duration-200
     focus:shadow-[3px_3px_0_0_#000]
 `;
-export function CheckoutForm() {
+export function CheckoutForm({ requireDeliveryPhone }: { requireDeliveryPhone: boolean }) {
     const attemptRef =
         useRef<string | null>(null);
     const clearedRef =
@@ -56,6 +56,7 @@ export function CheckoutForm() {
         useState("");
     const [customerEmail, setCustomerEmail] =
         useState("");
+    const [customerPhone, setCustomerPhone] = useState("");
     const [customerTaxId, setCustomerTaxId] =
         useState("");
     const [holderTaxId, setHolderTaxId] =
@@ -490,6 +491,7 @@ string | undefined;
                 await createOrder({
                     attemptId,
                     customerTaxId,
+                    customerPhone,
                     paymentMethod,
                     card: encryptedCard
                         ? {
@@ -787,6 +789,22 @@ string | undefined;
                                 className={inputClassName}
                             />
                         </label>
+                        {requireDeliveryPhone && (
+                            <label className="flex flex-col gap-2">
+                                <span className="text-sm">Telefone para entrega</span>
+                                <input
+                                    type="tel"
+                                    required
+                                    minLength={10}
+                                    maxLength={11}
+                                    autoComplete="tel-national"
+                                    value={customerPhone}
+                                    onChange={(event) => setCustomerPhone(event.currentTarget.value.replace(/\D/g, "").slice(0, 11))}
+                                    placeholder="DDD + número"
+                                    className={inputClassName}
+                                />
+                            </label>
+                        )}
                         <label className="flex flex-col gap-2">
                             <span className="text-sm">
                                 CPF

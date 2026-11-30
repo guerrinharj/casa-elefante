@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { OrderShippingLabel } from "@/components/admin/order-shipping-label";
 import {
     useState,
     type FormEvent,
@@ -459,14 +460,11 @@ event: FormEvent<HTMLFormElement>,
                                 Gerar NF-e
                             </button>
                         )}
-                        <a
-                            href={`/api/admin/orders/${order.id}/label`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="rounded-xl border border-black bg-white px-4 py-3  text-xl  leading-none text-black shadow-[-4px_4px_0_0_#000] transition-all duration-200 hover:-translate-y-1 hover:shadow-[-4px_8px_0_0_#000]"
-                        >
-                            Gerar etiqueta
-                        </a>
+                        <OrderShippingLabel
+                            key={order.id}
+                            orderId={order.id}
+                            disabled={!isPaid}
+                        />
                         {isAdmin && (
                             <button
                                 type="button"

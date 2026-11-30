@@ -1,3 +1,4 @@
+import { isAutomaticShipmentEnabled } from "@/lib/shipping/melhor-envio-shipment";
 import { CheckoutForm } from "@/components/checkout/checkout-form";
 
 export default function CheckoutPage() {
@@ -9,7 +10,7 @@ export default function CheckoutPage() {
                 </h1>
 
                 <div className="mt-10">
-                    <CheckoutForm />
+                    <CheckoutForm requireDeliveryPhone={isAutomaticShipmentEnabled()} />
                 </div>
             </div>
         </main>

@@ -20,6 +20,7 @@ export type ShippingOption = {
     price: number;
     deliveryTime: number;
     company: string;
+    volumes: { width: number; height: number; length: number; weight: number }[];
 };
 
 type CalculateShippingResult =
@@ -39,6 +40,10 @@ type MelhorEnvioResponse = {
     custom_price?: string;
     delivery_time?: number;
     custom_delivery_time?: number;
+    packages?: {
+        dimensions?: { width?: number; height?: number; length?: number };
+        weight?: number | string;
+    }[];
     error?: string;
     company?: {
         name?: string;
@@ -272,6 +277,12 @@ export async function calculateShipping(
                         0,
                     company:
                         service.company?.name ?? "",
+                    volumes: (service.packages ?? []).map((volume) => ({
+                        width: Number(volume.dimensions?.width),
+                        height: Number(volume.dimensions?.height),
+                        length: Number(volume.dimensions?.length),
+                        weight: Number(volume.weight),
+                    })),
                 }),
             )
             .filter((option) => Number.isFinite(option.price) && option.price >= 0)

@@ -18,11 +18,15 @@ import {
     updateOrderFromPagBank,
 } from "@/lib/pagbank-checkout";
 
+import { calculateShipping } from "@/app/checkout/shipping-actions";
+import { getShipmentEnvironment, isAutomaticShipmentEnabled } from "@/lib/shipping/melhor-envio-shipment";
+
 type CreateOrderInput = {
     attemptId: string;
     customerName: string;
     customerEmail: string;
     customerTaxId: string;
+    customerPhone?: string;
     paymentMethod: "pix" | "card";
     card?: {
         encrypted: string;
@@ -656,6 +660,40 @@ const userId = user?.id ?? null;
             };
         }
 
+        let shipmentRequest;
+        if (isAutomaticShipmentEnabled()) {
+            const phone = input.customerPhone?.replace(/\D/g, "") ?? "";
+            if (!/^\d{10,11}$/.test(phone)) {
+                return { success: false, error: "Informe um telefone com DDD para a entrega." };
+            }
+
+            const quote = await calculateShipping({
+                postalCode: shippingAddress.postalCode,
+                items: validItems,
+            });
+            const selected = quote.success
+                ? quote.options.find((option) => option.id === Number(input.shipping.id))
+                : undefined;
+
+            if (!selected || Math.round(selected.price * 100) !== Math.round(shipping * 100)) {
+                return { success: false, error: "A cotação de frete mudou. Calcule e selecione o frete novamente." };
+            }
+            if (!selected.volumes.length || selected.volumes.some((volume) =>
+                Object.values(volume).some((value) => !Number.isFinite(value) || value <= 0),
+            )) {
+                return { success: false, error: "O serviço selecionado não retornou os volumes do envio. Escolha outro frete." };
+            }
+
+            shipmentRequest = {
+                environment: getShipmentEnvironment(),
+                service_id: selected.id,
+                origin_postal_code: process.env.MELHOR_ENVIO_ORIGIN_CEP?.replace(/\D/g, ""),
+                customer_document: customerTaxId,
+                customer_phone: phone,
+                volumes: selected.volumes,
+            };
+        }
+
         const discountedSubtotal =
             Math.max(0, subtotal - discountAmount);
 
@@ -739,6 +777,17 @@ const userId = user?.id ?? null;
                 error:
                     "Não foi possível salvar os itens do pedido.",
             };
+        }
+
+        if (shipmentRequest) {
+            const { error } = await supabase.from("order_shipping_requests")
+                .insert({ order_id: order.id, ...shipmentRequest });
+            if (error) {
+                console.error("Falha ao salvar os dados de envio.", { code: error.code });
+                await supabase.from("order_items").delete().eq("order_id", order.id);
+                await supabase.from("orders").delete().eq("id", order.id);
+                return { success: false, error: "Não foi possível salvar os dados de entrega." };
+            }
         }
 
         const chargeValue =

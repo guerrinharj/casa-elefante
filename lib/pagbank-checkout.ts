@@ -1,5 +1,8 @@
 import "server-only";
 
+import { after } from "next/server";
+import { isAutomaticShipmentEnabled, prepareMelhorEnvioShipment } from "@/lib/shipping/melhor-envio-shipment";
+
 import { createAdminClient } from "@/lib/supabase/admin";
 import { orderPaidEmail } from "@/lib/emails/order-paid";
 import { resend } from "@/lib/resend";
@@ -424,6 +427,9 @@ export async function updateOrderFromPagBank(
                 internalOrderId,
             );
 
+            if (isAutomaticShipmentEnabled()) {
+                after(async () => { await prepareMelhorEnvioShipment(internalOrderId); });
+            }
             await finalizePaidOrder(internalOrderId);
         }
     }
