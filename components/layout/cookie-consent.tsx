@@ -65,7 +65,7 @@ export function CookieConsentProvider({ children }: { children: ReactNode }) {
             {ready && choice !== null && !reviewing && (
                 <button
                     type="button"
-                    className={`${fixedPosition} ${buttonClass}`}
+                    className={`${fixedPosition} ${buttonClass} hidden md:block`}
                     onClick={() => setReviewing(true)}
                 >
                     Preferências de cookies
@@ -74,7 +74,7 @@ export function CookieConsentProvider({ children }: { children: ReactNode }) {
             {ready && (choice === null || reviewing) && (
                 <section
                     aria-labelledby="cookie-consent-title"
-                    className={`${fixedPosition} right-5 max-w-[22rem] rounded-xl border border-black bg-white p-4 text-black shadow-[-5px_5px_0_0_#000] sm:right-auto sm:w-[22rem]`}
+                    className={`${fixedPosition} right-5 max-w-[22rem] rounded-xl border border-black bg-white p-4 text-black shadow-[-5px_5px_0_0_#000] sm:right-auto sm:w-[22rem] ${reviewing ? "" : "hidden md:block"}`}
                 >
                     <h2 id="cookie-consent-title" className="font-october text-2xl font-bold">
                         Cookies
