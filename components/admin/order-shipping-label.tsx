@@ -10,27 +10,24 @@ export function OrderShippingLabel({
     disabled: boolean;
 }) {
     const [open, setOpen] = useState(false);
-    const [shipmentId, setShipmentId] = useState("");
-    const [linked, setLinked] = useState(false);
-    const [automatic, setAutomatic] = useState(false);
+    const [shipmentId, setShipmentId] = useState<string | null>(null);
+    const [available, setAvailable] = useState(false);
     const [loading, setLoading] = useState(false);
     const [result, setResult] = useState<{ message?: string; error?: string; url?: string } | null>(null);
 
     async function toggleLabel() {
         setOpen(!open);
-        if (open || linked) return;
+        if (open) return;
 
         setLoading(true);
         setResult(null);
+        setAvailable(false);
         try {
             const response = await fetch(`/api/admin/orders/${orderId}/label`);
             const data = await response.json();
             if (!response.ok) throw new Error(data.error);
-            setAutomatic(data.automatic === true);
-            if (data.shipmentId) {
-                setShipmentId(data.shipmentId);
-                setLinked(true);
-            }
+            setShipmentId(data.shipmentId ?? null);
+            setAvailable(true);
         } catch (error) {
             setResult({ error: error instanceof Error ? error.message : "Não foi possível consultar a etiqueta." });
         } finally {
@@ -40,20 +37,17 @@ export function OrderShippingLabel({
 
     async function requestLabel(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (loading || disabled) return;
+        if (loading || disabled || !available) return;
 
         setLoading(true);
         setResult(null);
         try {
             const response = await fetch(`/api/admin/orders/${orderId}/label`, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ shipmentId: linked || automatic ? undefined : shipmentId }),
             });
             const data = await response.json();
             if (data.shipmentId) {
                 setShipmentId(data.shipmentId);
-                setLinked(true);
             }
             setResult(response.ok ? data : { error: data.error ?? "Não foi possível obter a etiqueta." });
         } catch {
@@ -76,31 +70,17 @@ export function OrderShippingLabel({
             </button>
             {open && !disabled && (
                 <form onSubmit={requestLabel} className="flex w-full max-w-lg flex-col items-start gap-3 rounded-xl border border-black bg-white p-4 text-sm text-black">
-                    {linked ? (
-                        <p className="break-all">Envio vinculado {shipmentId}</p>
-                    ) : automatic ? (
-                        <p>O ID do envio será vinculado automaticamente ao pedido.</p>
-                    ) : (
-                        <label className="flex w-full flex-col gap-2">
-                            <span>ID do envio no Melhor Envio</span>
-                            <input
-                                value={shipmentId}
-                                onChange={(event) => setShipmentId(event.currentTarget.value)}
-                                required
-                                maxLength={36}
-                                disabled={loading}
-                                className="rounded-lg border border-black bg-white px-3 py-2"
-                            />
-                            <span>Use o ID de um envio já comprado para este destinatário.</span>
-                        </label>
+                    {shipmentId && <p className="break-all">Envio vinculado {shipmentId}</p>}
+                    {available && (
+                        <button
+                            type="submit"
+                            disabled={loading}
+                            className="rounded-lg border border-black bg-white px-3 py-2 font-medium shadow-[-3px_3px_0_0_#000] disabled:opacity-50"
+                        >
+                            {loading ? "Consultando..." : shipmentId ? "Gerar etiqueta" : "Preparar envio"}
+                        </button>
                     )}
-                    <button
-                        type="submit"
-                        disabled={loading}
-                        className="rounded-lg border border-black bg-white px-3 py-2 font-medium shadow-[-3px_3px_0_0_#000] disabled:opacity-50"
-                    >
-                        {loading ? "Consultando..." : automatic && !linked ? "Preparar envio" : "Gerar etiqueta"}
-                    </button>
+                    {loading && !available && <p role="status">Consultando envio...</p>}
                     {result?.message && <p role="status">{result.message}</p>}
                     {result?.error && <p role="alert" className="text-red-700">{result.error}</p>}
                     {result?.url && (

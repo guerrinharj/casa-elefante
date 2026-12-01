@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { getStoreStaff } from "@/lib/auth";
-import { prepareMelhorEnvioShipment } from "@/lib/shipping/melhor-envio-shipment";
+import { isAutomaticShipmentEnabled, prepareMelhorEnvioShipment } from "@/lib/shipping/melhor-envio-shipment";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -24,25 +24,27 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
         db.from("order_shipping_requests").select("order_id").eq("order_id", id).maybeSingle(),
     ]);
 
+    if ([label.error?.code, shipping.error?.code].includes("PGRST205")) {
+        return errorResponse("As tabelas de envio do Melhor Envio ainda não estão disponíveis no Supabase.", 503);
+    }
     if (label.error || shipping.error) return errorResponse("Não foi possível consultar a etiqueta do pedido.", 500);
+    if (!label.data && !isAutomaticShipmentEnabled()) {
+        return errorResponse("Configure o remetente do Melhor Envio para ativar os envios automáticos.", 503);
+    }
+    if (!label.data && !shipping.data) {
+        return errorResponse("Este pedido foi criado sem os dados necessários para gerar um envio automático.", 409);
+    }
     return NextResponse.json({
         shipmentId: label.data?.shipment_id ?? null,
-        automatic: Boolean(shipping.data),
     }, { headers: { "Cache-Control": "no-store" } });
 }
 
-export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function POST(_request: Request, { params }: { params: Promise<{ id: string }> }) {
     const { user, profile } = await getStoreStaff();
     if (!user || !profile) return errorResponse("Acesso não autorizado.", user ? 403 : 401);
 
     const { id } = await params;
     if (!uuidPattern.test(id)) return errorResponse("Pedido inválido.", 400);
-
-    const body = await request.json().catch(() => null);
-    const suppliedId = typeof body?.shipmentId === "string" ? body.shipmentId.trim().toLowerCase() : "";
-    if (!body || (suppliedId && !uuidPattern.test(suppliedId))) {
-        return errorResponse("Informe o ID de envio válido do Melhor Envio.", 400);
-    }
 
     const environment = process.env.MELHOR_ENVIO_ENV?.trim().toLowerCase() || "sandbox";
     const token = process.env.MELHOR_ENVIO_ACCESS_TOKEN?.trim();
@@ -87,23 +89,18 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (label && label.environment !== environment) {
         return errorResponse("O envio está vinculado a outro ambiente do Melhor Envio.", 409);
     }
-    if (label && suppliedId && label.shipment_id !== suppliedId) {
-        return errorResponse("Já existe um envio vinculado a este pedido. Recarregue a página.", 409);
-    }
-
-    if (!label && !suppliedId) {
+    if (!label) {
         const prepared = await prepareMelhorEnvioShipment(id);
         if (!prepared.shipmentId) {
             return errorResponse(prepared.error ?? "Não foi possível preparar o envio.", 409);
         }
         return NextResponse.json({
             shipmentId: prepared.shipmentId,
-            message: "Envio criado. Após confirmar a compra do frete no Melhor Envio, clique em Gerar etiqueta.",
+            message: "Envio vinculado. Após confirmar a compra do frete no Melhor Envio, clique em Gerar etiqueta.",
         }, { status: 202 });
     }
 
-    const shipmentId = label?.shipment_id ?? suppliedId;
-    if (!shipmentId) return errorResponse("Informe o ID de um envio comprado no Melhor Envio.", 400);
+    const shipmentId = label.shipment_id;
 
     try {
         const details = await requestMelhorEnvio(`orders/${shipmentId}`);
@@ -117,21 +114,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         const canPrint = printableStatuses.includes(shipment.status);
         if (!canPrint && shipment.status !== "released") {
             return NextResponse.json({
-                shipmentId: label ? shipmentId : undefined,
+                shipmentId,
                 error: shipment.status === "pending"
                     ? "Confirme a compra do frete no Melhor Envio e tente gerar a etiqueta novamente."
                     : "O envio precisa estar pago e disponível para geração no Melhor Envio.",
             }, { status: 409 });
-        }
-
-        if (!label) {
-            const { error: linkError } = await db
-                .from("order_shipping_labels")
-                .insert({ order_id: id, shipment_id: shipmentId, environment });
-            if (linkError?.code === "23505") {
-                return errorResponse("Já existe um vínculo para este pedido ou envio. Recarregue a página.", 409);
-            }
-            if (linkError) throw new Error(`Vínculo de etiqueta: ${linkError.code}`);
         }
 
         if (!canPrint) {
