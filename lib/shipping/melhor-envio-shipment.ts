@@ -91,10 +91,19 @@ export async function prepareMelhorEnvioShipment(orderId: string): Promise<{ shi
         if (sender.fiscal_mode === "invoice") {
             const { data: invoice, error } = await db.from("orders")
                 .select("nfe_access_key").eq("id", orderId).maybeSingle();
-            if (error) throw new Error("Consulta da chave fiscal.");
+            if (error?.code === "42703" || error?.code === "PGRST204") {
+                return { error: "O banco ainda não tem o campo da chave da NF-e. Aplique a migration fiscal antes de preparar o envio." };
+            }
+            if (error) {
+                console.error("Falha ao consultar a chave da NF-e.", { orderId, code: error.code });
+                return { error: "Não foi possível consultar a chave da NF-e deste pedido." };
+            }
             invoiceKey = invoice?.nfe_access_key?.replace(/\D/g, "");
-            if (!invoiceKey || !/^\d{44}$/.test(invoiceKey) || sender.tax_id.length !== 14 || !sender.state_register) {
-                return { error: "O envio aguarda a chave da NF-e e os dados fiscais do remetente." };
+            if (sender.tax_id.length !== 14 || !sender.state_register?.trim()) {
+                return { error: "Informe o CNPJ e a inscrição estadual do remetente para envios com NF-e." };
+            }
+            if (!invoiceKey || !/^\d{44}$/.test(invoiceKey)) {
+                return { error: "O envio aguarda a chave de 44 dígitos da NF-e deste pedido." };
             }
         }
 
