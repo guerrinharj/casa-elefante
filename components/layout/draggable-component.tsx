@@ -387,7 +387,6 @@ export function resetDraggablePositions() {
     const ids = [
         "product-search",
         "performances-search",
-        "file-tabs",
         "sidebar",
     ];
 

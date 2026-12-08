@@ -503,7 +503,7 @@ export function Sidebar({ mobile = false }: SidebarProps) {
 
     return (
         <aside
-            className={`flex max-h-[calc(100dvh-48px)] flex-col overflow-hidden rounded-xl border border-black bg-white text-black shadow-[-5px_5px_0_0_#000] transition-[width] duration-300 ease-in-out ${
+            className={`flex max-h-[calc(100dvh-var(--dock-clearance)-48px)] flex-col overflow-hidden rounded-xl border border-black bg-white text-black shadow-[-5px_5px_0_0_#000] transition-[width] duration-300 ease-in-out ${
                 expanded ? "w-72" : "w-14"
             }`}
         >

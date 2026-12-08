@@ -106,13 +106,7 @@ export default function RootLayout({
                 <CartProvider>
                     <AudioPlayerProvider>
                         <PageTransitionProvider>
-                            <Suspense
-                                fallback={
-                                    <header className="border-b border-black">
-                                        <div className="h-[65px]" />
-                                    </header>
-                                }
-                            >
+                            <Suspense fallback={null}>
                                 <Navbar />
                             </Suspense>
 
@@ -121,7 +115,7 @@ export default function RootLayout({
                             </Suspense>
 
                             <CookieConsentProvider>
-                                <main className="pb-[320px]">
+                                <main>
                                     {children}
                                 </main>
                             </CookieConsentProvider>

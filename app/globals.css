@@ -12,6 +12,20 @@
         /* Official palette */
         --color-yellow: #FFFDE9;
         --color-red: #D2232A;
+        --dock-border: 2px;
+        --dock-radius: 10px;
+        --dock-shadow: -5px 5px 0 0 #000;
+        --dock-margin: 10px;
+        --dock-top: calc(var(--dock-margin) + env(safe-area-inset-top, 0px));
+        --dock-nav-height: 52px;
+        --dock-player-height: 60px;
+        --dock-height: calc(var(--dock-nav-height) + 2 * var(--dock-border));
+        --dock-clearance: calc(var(--dock-height) + var(--dock-top) + 12px);
+        --dock-type-size: clamp(11px, 3.5vw, 14px);
+        --dock-inline-padding: 6px;
+        --dock-player-gap: 6px;
+        --dock-hit-size: 44px;
+        --dock-popover-offset: calc(var(--dock-nav-height) + 18px);
 
         /* Casa Elefante */
         --background: 54 100% 95.7%;
@@ -126,6 +140,7 @@
     }
 
     html {
+        scroll-padding-top: var(--dock-clearance);
         background-color: var(--color-yellow);
     }
 
@@ -134,6 +149,123 @@
         background-color: var(--color-yellow);
         font-family: var(--font-body), sans-serif;
         letter-spacing: -0.7px;
+    }
+}
+
+/* The fixed dock and its clearance switch together at the desktop breakpoint. */
+.site-dock {
+    position: fixed;
+    inset-inline: var(--dock-margin);
+    top: var(--dock-top);
+    width: max-content;
+    max-width: calc(100% - 2 * var(--dock-margin));
+    margin-inline: auto;
+    height: var(--dock-height);
+    z-index: 45;
+    display: flex;
+    flex-direction: column;
+    border: var(--dock-border) solid #000;
+    border-radius: var(--dock-radius);
+    background: #fff;
+    color: #000;
+    box-shadow: var(--dock-shadow);
+}
+
+.site-dock:has(.site-dock__player) {
+    width: auto;
+}
+
+.site-dock[data-keyboard-open="true"] {
+    visibility: hidden;
+}
+
+.site-dock__player {
+    height: var(--dock-player-height);
+    padding-inline: var(--dock-inline-padding);
+    gap: var(--dock-player-gap);
+}
+
+.site-dock__nav {
+    height: var(--dock-nav-height);
+}
+
+.site-dock__player + .site-dock__nav {
+    border-top: 1px solid #000;
+}
+
+.site-dock__section {
+    padding-inline: var(--dock-inline-padding);
+    font-family: var(--font-anton), sans-serif;
+    font-size: var(--dock-type-size);
+}
+
+.site-dock__action {
+    min-width: var(--dock-hit-size);
+}
+
+.site-dock__control {
+    display: grid;
+    min-width: var(--dock-hit-size);
+    height: var(--dock-hit-size);
+    flex-shrink: 0;
+    place-items: center;
+    border-radius: 4px;
+    color: #000;
+    cursor: pointer;
+}
+
+.site-dock__control:hover {
+    background: #f3f3f3;
+    color: var(--color-red);
+}
+
+.site-dock__control:focus-visible {
+    outline: 2px solid var(--color-red);
+    outline-offset: -2px;
+}
+
+.site-dock__volume {
+    position: absolute;
+    right: 0;
+    top: calc(100% + var(--dock-popover-offset));
+    z-index: 1;
+    width: min(190px, calc(100vw - 2 * var(--dock-margin)));
+    border: var(--dock-border) solid #000;
+    border-radius: var(--dock-radius);
+    background: #fff;
+    box-shadow: var(--dock-shadow);
+}
+
+@media (width < 768px) {
+    :root:has(.site-dock__player) {
+        --dock-height: calc(var(--dock-nav-height) + var(--dock-player-height) + 2 * var(--dock-border));
+    }
+}
+
+@media (min-width: 768px) {
+    :root {
+        --dock-margin: 16px;
+        --dock-height: 76px;
+        --dock-type-size: 18px;
+        --dock-inline-padding: 14px;
+        --dock-player-gap: 8px;
+        --dock-hit-size: 48px;
+        --dock-popover-offset: 18px;
+    }
+
+    .site-dock {
+        flex-direction: row;
+        margin-inline: auto 0;
+    }
+
+    .site-dock__player,
+    .site-dock__nav {
+        height: 100%;
+    }
+
+    .site-dock__player + .site-dock__nav {
+        border-top: 0;
+        border-left: 1px solid #000;
     }
 }
 
@@ -209,26 +341,6 @@
 
 .animate-sidebar-in {
     animation: sidebar-in 1200ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-/* --------------------------------
-   NAVBAR
--------------------------------- */
-
-@keyframes navbar-in {
-    from {
-        opacity: 0;
-        transform: translateY(-16px);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-.animate-navbar-in {
-    animation: navbar-in 1450ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 /* --------------------------------

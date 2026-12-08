@@ -46,7 +46,7 @@ export function MobileFilters({
                 className="
                     flex
                     w-full
-                    max-h-[calc(100dvh-100px)]
+                    max-h-[calc(100dvh-var(--dock-clearance)-100px)]
                     flex-col
                     overflow-hidden
                     rounded-xl
