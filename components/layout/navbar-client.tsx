@@ -21,9 +21,9 @@ const sections = [
     { href: "/toda-terca-tem", label: "TODA TERÇA TEM" },
 ] as const;
 
-const focusStyle = "focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-red)]";
+const focusStyle = "focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-black";
 const interactionStyle = "transition-colors hover:bg-black/5 active:bg-black/10 [&>*]:transition-transform active:[&>*]:translate-x-px active:[&>*]:translate-y-px motion-reduce:[&>*]:transition-none";
-const actionStyle = `site-dock__action relative grid place-items-center border-l border-black hover:text-[var(--color-red)] ${interactionStyle} ${focusStyle}`;
+const actionStyle = `site-dock__action relative grid place-items-center border-l border-black ${interactionStyle} ${focusStyle}`;
 
 export function NavbarClient({ name, isLoggedIn, accountHref }: NavbarClientProps) {
     const pathname = usePathname();
@@ -93,74 +93,72 @@ export function NavbarClient({ name, isLoggedIn, accountHref }: NavbarClientProp
 
     return (
         <header className="site-dock" data-keyboard-open={keyboardOpen}>
-            <AudioPlayer />
-
-            <nav aria-label="Navegação principal" className="site-dock__nav flex shrink-0 first:flex-1">
-                <div data-page-transition-origin className="grid min-w-0 flex-1 grid-cols-2 md:flex">
-                    {sections.map(({ href, label }) => (
-                        <Link
-                            key={href}
-                            href={href}
-                            aria-label={label}
-                            aria-current={pathname === href ? "page" : activeSection === href ? "true" : undefined}
-                            onNavigate={(event) => {
-                                event.preventDefault();
-
-                                if (!isTransitioning) {
-                                    void navigate(href);
-                                }
-                            }}
-                            className={`site-dock__section flex min-w-0 items-center justify-center whitespace-nowrap text-center leading-none tracking-tight border-l border-black first:border-l-0 ${interactionStyle} ${focusStyle}`}
-                        >
-                            <span className={activeSection === href ? "underline decoration-[var(--color-red)] decoration-2 underline-offset-4" : undefined}>
-                                {label}
-                            </span>
-                        </Link>
-                    ))}
-                </div>
-
-                <div className="flex shrink-0">
+            <nav aria-label="Navegação principal" data-page-transition-origin className="site-dock__nav grid min-w-0 grid-cols-2">
+                {sections.map(({ href, label }) => (
                     <Link
-                        href="/carrinho"
-                        aria-label={`Carrinho, ${totalItems} ${totalItems === 1 ? "item" : "itens"}`}
-                        title="Carrinho"
-                        className={actionStyle}
+                        key={href}
+                        href={href}
+                        aria-label={label}
+                        aria-current={pathname === href ? "page" : activeSection === href ? "true" : undefined}
+                        onNavigate={(event) => {
+                            event.preventDefault();
+
+                            if (!isTransitioning) {
+                                void navigate(href);
+                            }
+                        }}
+                        className={`site-dock__section flex min-w-0 items-center justify-center whitespace-nowrap text-center leading-none tracking-tight border-l border-black first:border-l-0 ${interactionStyle} ${focusStyle}`}
                     >
-                        <ShoppingCart size={20} aria-hidden="true" />
-                        <span
-                            aria-hidden="true"
-                            className="absolute right-0.5 top-0.5 min-w-4 rounded-sm bg-[var(--color-red)] px-0.5 text-center text-[10px] font-bold leading-4 tracking-normal text-white"
-                        >
-                            {totalItems > 99 ? "99+" : totalItems}
+                        <span className={activeSection === href ? "underline decoration-2 underline-offset-4" : undefined}>
+                            {label}
                         </span>
                     </Link>
+                ))}
+            </nav>
 
-                    <Link
-                        href={isLoggedIn ? accountHref : "/login"}
-                        aria-label={accountLabel}
-                        title={accountLabel}
-                        className={actionStyle}
+            <AudioPlayer />
+
+            <nav aria-label="Carrinho e conta" className="site-dock__actions flex">
+                <Link
+                    href="/carrinho"
+                    aria-label={`Carrinho, ${totalItems} ${totalItems === 1 ? "item" : "itens"}`}
+                    title="Carrinho"
+                    className={actionStyle}
+                >
+                    <ShoppingCart size={20} aria-hidden="true" />
+                    <span
+                        aria-hidden="true"
+                        className="absolute right-0.5 top-0.5 min-w-4 rounded-sm bg-black px-0.5 text-center text-[10px] font-bold leading-4 tracking-normal text-white"
                     >
-                        <UserRound size={20} aria-hidden="true" />
-                    </Link>
+                        {totalItems > 99 ? "99+" : totalItems}
+                    </span>
+                </Link>
 
-                    {isLoggedIn ? (
-                        <button
-                            type="button"
-                            onClick={() => void handleLogout()}
-                            disabled={loggingOut}
-                            aria-label="Sair"
-                            title="Sair"
-                            className={`${actionStyle} disabled:opacity-50`}
-                        >
-                            <LogOut size={20} aria-hidden="true" />
-                        </button>
-                    ) : (
-                        <Link href="/cadastro" aria-label="Criar conta" title="Criar conta" className={actionStyle}>
-                            <UserPlus size={20} aria-hidden="true" />
-                        </Link>
-                    )}
-                </div>
+                <Link
+                    href={isLoggedIn ? accountHref : "/login"}
+                    aria-label={accountLabel}
+                    title={accountLabel}
+                    className={actionStyle}
+                >
+                    <UserRound size={20} aria-hidden="true" />
+                </Link>
+
+                {isLoggedIn ? (
+                    <button
+                        type="button"
+                        onClick={() => void handleLogout()}
+                        disabled={loggingOut}
+                        aria-label="Sair"
+                        title="Sair"
+                        className={`${actionStyle} disabled:opacity-50`}
+                    >
+                        <LogOut size={20} aria-hidden="true" />
+                    </button>
+                ) : (
+                    <Link href="/cadastro" aria-label="Criar conta" title="Criar conta" className={actionStyle}>
+                        <UserPlus size={20} aria-hidden="true" />
+                    </Link>
+                )}
             </nav>
         </header>
     );

@@ -97,7 +97,7 @@ export function AudioPlayer() {
                         disabled={duration <= 0}
                         aria-label="Progresso da apresentação"
                         aria-valuetext={`${formatTime(currentTime)} de ${formatTime(duration)}`}
-                        className="h-6 min-w-0 flex-1 cursor-pointer accent-[#D2232A] disabled:cursor-default"
+                        className="h-6 min-w-0 flex-1 cursor-pointer accent-black disabled:cursor-default"
                     />
                     <span aria-hidden="true" className="hidden shrink-0 whitespace-nowrap text-[10px] leading-none tracking-normal tabular-nums min-[375px]:block">
                         {formatTime(currentTime)} / {formatTime(duration)}
@@ -160,7 +160,7 @@ export function AudioPlayer() {
                             onChange={(event) => changeVolume(Number(event.target.value))}
                             aria-label="Volume"
                             aria-valuetext={`${Math.round(volume * 100)}%`}
-                            className="h-10 min-w-0 flex-1 cursor-pointer accent-[#D2232A]"
+                            className="h-10 min-w-0 flex-1 cursor-pointer accent-black"
                         />
                     </div>
                 )}
@@ -171,7 +171,7 @@ export function AudioPlayer() {
                 onClick={() => {
                     setVolumeOpen(false);
                     clearPerformance();
-                    playerRef.current?.parentElement?.querySelector<HTMLAnchorElement>("nav a")?.focus();
+                    playerRef.current?.parentElement?.querySelector<HTMLAnchorElement>(".site-dock__nav a")?.focus();
                 }}
                 aria-label="Fechar player"
                 className="site-dock__control"
