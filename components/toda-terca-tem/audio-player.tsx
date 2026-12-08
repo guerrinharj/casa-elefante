@@ -1,10 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useId, useRef, useState } from "react";
 import { Pause, Play, Volume2, VolumeX, X } from "lucide-react";
 
-import tttPlaceholder from "@/app/images/ttt-2.png";
 import { useAudioPlayer } from "@/components/toda-terca-tem/audio-player-provider";
 
 function formatTime(seconds: number) {
@@ -33,16 +31,11 @@ export function AudioPlayer() {
     const volumeTriggerRef = useRef<HTMLButtonElement>(null);
     const volumeId = useId();
     const [volumeOpen, setVolumeOpen] = useState(false);
-    const [failedImage, setFailedImage] = useState<string | null>(null);
 
     const hasTrack = Boolean(currentPerformance?.audio_url);
-    const cover = currentPerformance?.cover_image;
-    const imageSrc = cover && cover !== failedImage ? cover : tttPlaceholder;
     const title = currentPerformance?.name || "APRESENTAÇÃO";
-    const date = currentPerformance?.performance_date;
-    const dateLabel = date && Number.isFinite(Date.parse(date))
-        ? new Date(date).toLocaleDateString("pt-BR", { timeZone: "UTC" })
-        : null;
+    const elapsed = formatTime(currentTime);
+    const total = formatTime(duration);
 
     useEffect(() => {
         if (!volumeOpen) return;
@@ -66,27 +59,12 @@ export function AudioPlayer() {
             aria-label="Player do Toda Terça Tem"
             className="site-dock__player flex min-w-0 flex-1 items-center"
         >
-            <div className="relative grid size-[34px] shrink-0 place-items-center overflow-hidden rounded border border-black md:size-11">
-                <Image
-                    src={imageSrc}
-                    alt=""
-                    fill
-                    sizes="(min-width: 768px) 44px, 34px"
-                    className="object-cover"
-                    unoptimized={typeof imageSrc === "string"}
-                    onError={() => setFailedImage(cover ?? null)}
-                />
-            </div>
+            <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1.2fr)_minmax(3rem,1fr)] items-center gap-2">
+                <h2 className="truncate text-center font-gillsans text-sm font-semibold uppercase leading-tight tracking-normal md:text-base" title={title}>
+                    {title}
+                </h2>
 
-            <div className="grid min-w-0 flex-1 gap-x-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center">
-                <div className="min-w-0">
-                    <h2 className="truncate font-anton text-sm uppercase leading-tight md:text-base" title={title}>
-                        {title}
-                    </h2>
-                    {dateLabel && <p className="hidden text-xs leading-tight lg:block">{dateLabel}</p>}
-                </div>
-
-                <div className="flex min-w-0 items-center gap-1.5 lg:flex-col lg:items-stretch lg:gap-0">
+                <div className="flex min-w-0 items-center gap-1.5">
                     <input
                         type="range"
                         min={0}
@@ -96,11 +74,12 @@ export function AudioPlayer() {
                         onChange={(event) => seekTo(Number(event.target.value))}
                         disabled={duration <= 0}
                         aria-label="Progresso da apresentação"
-                        aria-valuetext={`${formatTime(currentTime)} de ${formatTime(duration)}`}
+                        aria-valuetext={`${elapsed} de ${total}`}
+                        title={`${elapsed} / ${total}`}
                         className="h-6 min-w-0 flex-1 cursor-pointer accent-black disabled:cursor-default"
                     />
-                    <span aria-hidden="true" className="hidden shrink-0 whitespace-nowrap text-[10px] leading-none tracking-normal tabular-nums min-[375px]:block">
-                        {formatTime(currentTime)} / {formatTime(duration)}
+                    <span aria-hidden="true" className="hidden shrink-0 whitespace-nowrap text-[10px] leading-none tracking-normal tabular-nums lg:block">
+                        {elapsed} / {total}
                     </span>
                 </div>
             </div>
@@ -124,6 +103,7 @@ export function AudioPlayer() {
                 }}
                 onKeyDown={(event) => {
                     if (event.key === "Escape" && volumeOpen) {
+                        event.stopPropagation();
                         setVolumeOpen(false);
                         volumeTriggerRef.current?.focus();
                     }

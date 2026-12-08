@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { LogOut, ShoppingCart, UserPlus, UserRound } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
+import { LogOut, Menu, ShoppingCart, UserPlus, UserRound, X } from "lucide-react";
 
 import { useCart } from "@/components/cart/cart-provider";
 import { usePageTransition } from "@/components/layout/page-transition-provider";
@@ -30,6 +30,9 @@ export function NavbarClient({ name, isLoggedIn, accountHref }: NavbarClientProp
     const router = useRouter();
     const { totalItems } = useCart();
     const { navigate, isTransitioning } = usePageTransition();
+    const menuId = useId();
+    const menuButtonRef = useRef<HTMLButtonElement>(null);
+    const [menuOpen, setMenuOpen] = useState(false);
     const [keyboardOpen, setKeyboardOpen] = useState(false);
     const [loggingOut, setLoggingOut] = useState(false);
 
@@ -92,7 +95,30 @@ export function NavbarClient({ name, isLoggedIn, accountHref }: NavbarClientProp
     }
 
     return (
-        <header className="site-dock" data-keyboard-open={keyboardOpen}>
+        <header
+            id={menuId}
+            className="site-dock"
+            data-menu-open={menuOpen}
+            data-keyboard-open={keyboardOpen}
+            onKeyDown={(event) => {
+                if (event.key === "Escape" && menuOpen && menuButtonRef.current?.getClientRects().length) {
+                    setMenuOpen(false);
+                    menuButtonRef.current.focus();
+                }
+            }}
+        >
+            <button
+                ref={menuButtonRef}
+                type="button"
+                className={`site-dock__toggle ${focusStyle}`}
+                aria-label={menuOpen ? "Fechar menu" : "Abrir menu"}
+                aria-expanded={menuOpen}
+                aria-controls={menuId}
+                onClick={() => setMenuOpen((open) => !open)}
+            >
+                {menuOpen ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}
+            </button>
+
             <nav aria-label="Navegação principal" data-page-transition-origin className="site-dock__nav grid min-w-0 grid-cols-2">
                 {sections.map(({ href, label }) => (
                     <Link
