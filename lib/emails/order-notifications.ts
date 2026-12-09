@@ -20,8 +20,7 @@ const notifications = {
 type OrderEmailEvent = keyof typeof notifications;
 type Message = { from: string; to: string; subject: string; html: string };
 type QueuedEmail = {
-    id: string;
-    refund_id: string | null;
+    refund_id?: string | null;
     order_id: string;
     event: OrderEmailEvent;
     claim_token: string;
@@ -113,13 +112,15 @@ export async function dispatchOrderEmails(orderId?: string) {
     let failed = 0;
 
     for (const email of emails) {
-        const { id: emailId, order_id: orderId, event, refund_id: refundId, claim_token: token } = email;
+        const { order_id: orderId, event, refund_id: refundId, claim_token: token } = email;
         const updateClaim = (values: Record<string, unknown>) => db
             .from("order_email_outbox")
             .update(values)
-            .eq("id", emailId)
+            .eq("order_id", orderId)
+            .eq("event", event)
+            // The claim RPC assigns a separate token to each row, even for two refunds of one order.
             .eq("claim_token", token)
-            .select("id")
+            .select("order_id")
             .maybeSingle();
 
         try {
@@ -142,7 +143,9 @@ export async function dispatchOrderEmails(orderId?: string) {
                 payload: message,
                 send_started_at: email.send_started_at ?? new Date().toISOString(),
             });
-            if (saveError || !saved) throw new Error("Falha ao reservar o envio.");
+            if (saveError || !saved) {
+                throw new Error(`Falha ao reservar o envio (${saveError?.code ?? "reserva não encontrada"}).`);
+            }
 
             const delivery = await sendTransactionalEmail({
                 ...message,
