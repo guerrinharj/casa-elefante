@@ -1,0 +1,2 @@
+export const TRACKING_CODE_MAX_LENGTH = 80;
+export const SHIPPING_MESSAGE_MAX_LENGTH = 2000;

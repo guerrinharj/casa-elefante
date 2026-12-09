@@ -70,7 +70,26 @@ async function buildMessage(
         body = `O reembolso de <strong>${amount}</strong> referente ao seu pedido foi confirmado.`;
     }
 
-    let html = `<p>Olá, ${customerName}.</p><p>${body}</p><p>Pedido ${orderId}</p><p>Casa Elefante</p>`;
+    let details = "";
+    if (event === "shipped") {
+        const { data: shipping, error: shippingError } = await db
+            .from("orders")
+            .select("shipping_tracking_code, shipping_customer_message")
+            .eq("id", orderId)
+            .single();
+
+        if (shippingError || !shipping) throw new Error("Dados de envio indisponíveis.");
+
+        if (shipping.shipping_tracking_code) {
+            details += `<p><strong>Código de rastreio:</strong> ${escapeHtml(shipping.shipping_tracking_code)}</p>`;
+        }
+
+        if (shipping.shipping_customer_message) {
+            details += `<p>${escapeHtml(shipping.shipping_customer_message).replace(/\r?\n/g, "<br>")}</p>`;
+        }
+    }
+
+    let html = `<p>Olá, ${customerName}.</p><p>${body}</p>${details}<p>Pedido ${orderId}</p><p>Casa Elefante</p>`;
 
     if (event === "paid") {
         const { data: items, error: itemsError } = await db

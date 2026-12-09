@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { OrderShippingLabel } from "@/components/admin/order-shipping-label";
+import { SHIPPING_MESSAGE_MAX_LENGTH, TRACKING_CODE_MAX_LENGTH } from "@/lib/shipment-notice";
 import {
     useState,
     type FormEvent,
@@ -32,6 +33,8 @@ export type Order = {
     total?: number | null;
     status?: string | null;
     shipped?: boolean;
+    shipping_tracking_code?: string | null;
+    shipping_customer_message?: string | null;
     shipping_address?: ShippingAddress | null;
     items?: OrderItem[];
     created_at?: string | null;
@@ -39,10 +42,7 @@ export type Order = {
 type OrderCardProps = {
     order: Order;
     isAdmin: boolean;
-    onShippedChange: (
-orderId: string,
-shipped: boolean,
-    ) => void;
+    onShippedChange: (orderId: string, shipment: Pick<Order, "shipped" | "shipping_tracking_code" | "shipping_customer_message">) => void;
 };
 type RefundType = "total" | "partial";
 type RefundReason =
@@ -81,6 +81,35 @@ export function OrderCard({
     isAdmin,
     onShippedChange,
 }: OrderCardProps) {
+    const [shipmentOpen, setShipmentOpen] = useState(false);
+    const [trackingCode, setTrackingCode] = useState(order.shipping_tracking_code ?? "");
+    const [shippingMessage, setShippingMessage] = useState(order.shipping_customer_message ?? "");
+    const [shipmentLoading, setShipmentLoading] = useState(false);
+    const [shipmentError, setShipmentError] = useState<string | null>(null);
+
+    async function updateShipment(shipped: boolean) {
+        setShipmentLoading(true);
+        setShipmentError(null);
+
+        try {
+            const response = await fetch(`/api/admin/orders/${order.id}/shipped`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(shipped ? { shipped, trackingCode, message: shippingMessage } : { shipped }),
+            });
+            const result = await response.json();
+
+            if (!response.ok) throw new Error(result.error ?? "Não foi possível atualizar o envio.");
+
+            onShippedChange(order.id, result.order);
+            setShipmentOpen(false);
+        } catch (error) {
+            setShipmentError(error instanceof Error ? error.message : "Não foi possível atualizar o envio.");
+        } finally {
+            setShipmentLoading(false);
+        }
+    }
+
     const [fullyRefunded, setFullyRefunded] = useState(false);
     const [refundRequestId, setRefundRequestId] = useState("");
     const isPaid = order.status === "paid" && !fullyRefunded;
@@ -481,12 +510,16 @@ event: FormEvent<HTMLFormElement>,
                         )}
                         <button
                             type="button"
-                            onClick={() =>
-                                onShippedChange(
-                                    order.id,
-                                    !order.shipped,
-                                )
-                            }
+                            onClick={() => {
+                                if (order.shipped) {
+                                    void updateShipment(false);
+                                } else {
+                                    setShipmentError(null);
+                                    setShipmentOpen((open) => !open);
+                                }
+                            }}
+                            disabled={shipmentLoading}
+                            aria-expanded={order.shipped ? undefined : shipmentOpen}
                             className={`rounded-xl border border-black text-black bg-white px-4 py-3  text-xl  leading-none text-black shadow-[-4px_4px_0_0_#000] transition-all duration-200 hover:-translate-y-1 hover:shadow-[-4px_8px_0_0_#000] ${
                                 order.shipped
                                     ? "bg-black"
@@ -499,6 +532,64 @@ event: FormEvent<HTMLFormElement>,
                         </button>
                     </div>
                 </div>
+                {order.shipped && order.shipping_tracking_code && (
+                    <p className="mt-3 break-words text-sm text-black">
+                        <strong>Código de rastreio</strong> {order.shipping_tracking_code}
+                    </p>
+                )}
+                {shipmentOpen && (
+                    <form
+                        className="mt-4 grid gap-3 border-t border-black pt-4 text-black"
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            if (trackingCode.trim() && !shipmentLoading) void updateShipment(true);
+                        }}
+                    >
+                        <label className="grid gap-1 text-sm font-semibold">
+                            Código de rastreio
+                            <input
+                                className="rounded-lg border border-black bg-white px-3 py-2 font-normal"
+                                value={trackingCode}
+                                onChange={(event) => setTrackingCode(event.target.value)}
+                                maxLength={TRACKING_CODE_MAX_LENGTH}
+                                required
+                                disabled={shipmentLoading}
+                            />
+                        </label>
+                        <label className="grid gap-1 text-sm font-semibold">
+                            Mensagem ao cliente (opcional)
+                            <textarea
+                                className="rounded-lg border border-black bg-white px-3 py-2 font-normal"
+                                value={shippingMessage}
+                                onChange={(event) => setShippingMessage(event.target.value)}
+                                maxLength={SHIPPING_MESSAGE_MAX_LENGTH}
+                                rows={3}
+                                disabled={shipmentLoading}
+                            />
+                        </label>
+                        <div className="flex flex-wrap gap-2">
+                            <button
+                                type="submit"
+                                disabled={!trackingCode.trim() || shipmentLoading}
+                                className="rounded-lg border border-black bg-black px-4 py-2 text-white disabled:opacity-50"
+                            >
+                                {shipmentLoading ? "Confirmando…" : "Confirmar envio e avisar cliente"}
+                            </button>
+                            <button
+                                type="button"
+                                disabled={shipmentLoading}
+                                onClick={() => {
+                                    setShipmentOpen(false);
+                                    setShipmentError(null);
+                                }}
+                                className="rounded-lg border border-black bg-white px-4 py-2 disabled:opacity-50"
+                            >
+                                Cancelar
+                            </button>
+                        </div>
+                    </form>
+                )}
+                {shipmentError && <p role="alert" className="mt-2 text-sm text-red-700">{shipmentError}</p>}
             </div>
             {refundOpen && (
                 <div

@@ -189,64 +189,18 @@ export default function AdminShippedOrdersPage() {
      * como não enviado, ele desaparece
      * desta página.
      */
-    async function handleShippedChange(
+    function handleShippedChange(
         orderId: string,
-        shipped: boolean,
+        shipment: Pick<Order, "shipped" | "shipping_tracking_code" | "shipping_customer_message">,
     ) {
-        try {
-            const response =
-                await fetch(
-                    `/api/admin/orders/${orderId}/shipped`,
-                    {
-                        method: "PATCH",
-                        headers: {
-                            "Content-Type":
-                                "application/json",
-                        },
-                        body: JSON.stringify({
-                            shipped,
-                        }),
-                    },
-                );
-
-            if (!response.ok) {
-                throw new Error(
-                    "Erro ao atualizar pedido.",
-                );
-            }
-
-            if (!shipped) {
-                setOrders(
-                    (currentOrders) =>
-                        currentOrders.filter(
-                            (order) =>
-                                order.id !==
-                                orderId,
-                        ),
-                );
-
-                return;
-            }
-
-            setOrders(
-                (currentOrders) =>
-                    currentOrders.map(
-                        (order) =>
-                            order.id ===
-                            orderId
-                                ? {
-                                      ...order,
-                                      shipped,
-                                  }
-                                : order,
-                    ),
-            );
-        } catch (error) {
-            console.error(
-                "Erro ao atualizar envio:",
-                error,
-            );
+        if (!shipment.shipped) {
+            setOrders((orders) => orders.filter((order) => order.id !== orderId));
+            return;
         }
+
+        setOrders((orders) => orders.map((order) =>
+            order.id === orderId ? { ...order, ...shipment } : order,
+        ));
     }
 
     return (
