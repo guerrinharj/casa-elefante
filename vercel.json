@@ -2,7 +2,7 @@
     "$schema": "https://openapi.vercel.sh/vercel.json",
     "crons": [
         {
-            "path": "/api/pagbank/reconcile",
+            "path": "/api/orders/email-reconcile",
             "schedule": "0 3 * * *"
         }
     ]

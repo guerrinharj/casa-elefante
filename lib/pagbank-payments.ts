@@ -6,11 +6,7 @@ import {
     createAdminClient,
 } from "@/lib/supabase/admin";
 
-import {
-    orderPaidEmail,
-} from "@/lib/emails/order-paid";
-
-import { resend } from "@/lib/resend";
+import { scheduleOrderEmails } from "@/lib/emails/order-notifications";
 
 import {
     createPagBankOrder,
@@ -72,139 +68,6 @@ export async function findPaymentAttempt(
     }
 
     return data as PaymentRow | null;
-}
-
-export async function sendPaidEmail(
-    orderId: string,
-    ) {
-    const db = createAdminClient();
-
-    const {
-        data: claimed,
-        error: claimError,
-    } = await db.rpc(
-                "pagbank_claim_email",
-            {
-                p_order_id: orderId,
-            },
-    );
-
-    if (claimError) {
-        throw new Error(
-            "Não foi possível reservar o envio do e-mail.",
-        );
-    }
-
-    if (!claimed) {
-        return;
-    }
-
-    try {
-        const { data: order, error } = await db
-            .from("orders")
-            .select("*")
-            .eq("id", orderId)
-            .single();
-
-    const {
-        data: items,
-        error: itemsError,
-        } = await db
-            .from("order_items")
-            .select(
-                "product_name,unit_price,quantity",
-            )
-            .eq("order_id", orderId);
-
-        if (
-            error ||
-            itemsError ||
-            !order ||
-            !items
-        ) {
-        throw new Error(
-            "Pedido não encontrado para o e-mail.",
-        );
-    }
-
-    const { error: emailError } =
-        await resend.emails.send(
-            {
-            from:
-                process.env.RESEND_FROM_EMAIL!,
-
-            to: order.customer_email,
-
-            subject:
-                "Seu pedido Casa Elefante foi confirmado",
-
-            html: orderPaidEmail({
-                customerName:
-                order.customer_name,
-
-                orderId,
-
-                subtotal:
-                Number(order.subtotal),
-
-                couponCode:
-                order.coupon_code,
-
-                discountAmount:
-                Number(order.discount_amount),
-
-                shipping:
-                Number(order.shipping),
-
-                total:
-                Number(order.total),
-
-                items: items.map((item) => ({
-                ...item,
-
-                unit_price:
-                    Number(item.unit_price),
-                })),
-            }),
-            },
-            {
-            idempotencyKey:
-                `order-paid/${orderId}`,
-            },
-    );
-
-    if (emailError) {
-        throw new Error(
-            "Falha no envio do e-mail.",
-        );
-    }
-
-    const { error: saved } = await db
-        .from("pagbank_payments")
-        .update({
-            email_sent_at:
-            new Date().toISOString(),
-        })
-        .eq("order_id", orderId);
-
-        if (saved) {
-            throw new Error(
-                "Falha ao registrar envio do e-mail.",
-            );
-        }
-    } catch {
-        await db
-            .from("pagbank_payments")
-            .update({
-                email_claimed_at: null,
-            })
-            .eq("order_id", orderId);
-
-        console.error(
-            "E-mail de pedido pago pendente:",
-            orderId,
-        );
-    }
 }
 
 export async function syncPagBankOrder(
@@ -347,9 +210,7 @@ export async function syncPagBankOrder(
   }
 
   if (state === "paid") {
-    await sendPaidEmail(
-      payment.order_id,
-    );
+    scheduleOrderEmails(payment.order_id);
   }
 }
 
@@ -415,7 +276,7 @@ export async function processPaymentAttempt(
   const db = createAdminClient();
 
   if (row.state === "paid") {
-    await sendPaidEmail(row.order_id);
+    scheduleOrderEmails(row.order_id);
     return paymentView(row);
   }
 

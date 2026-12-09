@@ -4,8 +4,7 @@ import { after } from "next/server";
 import { isAutomaticShipmentEnabled, prepareMelhorEnvioShipment } from "@/lib/shipping/melhor-envio-shipment";
 
 import { createAdminClient } from "@/lib/supabase/admin";
-import { orderPaidEmail } from "@/lib/emails/order-paid";
-import { resend } from "@/lib/resend";
+import { scheduleOrderEmails } from "@/lib/emails/order-notifications";
 import type { CheckoutPayment } from "@/lib/payment-types";
 
 export type CheckoutPagBankOrder = {
@@ -129,101 +128,7 @@ function toCheckoutPayment(
     };
 }
 
-async function sendPaidOrderEmail(
-    orderId: string,
-) {
-    const supabase = createAdminClient();
-
-    const {
-        data: order,
-        error: orderError,
-    } = await supabase
-        .from("orders")
-        .select(`
-            id,
-            customer_name,
-            customer_email,
-            subtotal,
-            coupon_code,
-            discount_amount,
-            shipping,
-            total
-        `)
-        .eq("id", orderId)
-        .single();
-
-    if (orderError || !order) {
-        console.error(
-            "Erro ao carregar pedido para o e-mail:",
-            orderError,
-        );
-        return;
-    }
-
-    const {
-        data: items,
-        error: itemsError,
-    } = await supabase
-        .from("order_items")
-        .select(`
-            product_name,
-            unit_price,
-            quantity
-        `)
-        .eq("order_id", orderId);
-
-    if (itemsError || !items) {
-        console.error(
-            "Erro ao carregar itens para o e-mail:",
-            itemsError,
-        );
-        return;
-    }
-
-    try {
-        const { error: emailError } =
-            await resend.emails.send(
-                {
-                    from:
-                        process.env.RESEND_FROM_EMAIL!,
-                    to: order.customer_email,
-                    subject:
-                        "Seu pedido Casa Elefante foi confirmado",
-                    html: orderPaidEmail({
-                        customerName:
-                            order.customer_name,
-                        orderId: order.id,
-                        subtotal: Number(order.subtotal),
-                        couponCode:
-                            order.coupon_code ?? null,
-                        discountAmount:
-                            Number(order.discount_amount ?? 0),
-                        shipping: Number(order.shipping),
-                        total: Number(order.total),
-                        items,
-                    }),
-                },
-                {
-                    idempotencyKey:
-                        `order-paid/${order.id}`,
-                },
-            );
-
-        if (emailError) {
-            console.error(
-                "Erro ao enviar e-mail de confirmação:",
-                emailError,
-            );
-        }
-    } catch (error) {
-        console.error(
-            "Erro inesperado ao enviar e-mail:",
-            error,
-        );
-    }
-}
-
-// Processa estoque, cupom e chama o envio de e-mail.
+// Processa estoque e cupom.
 async function finalizePaidOrder(
     orderId: string,
 ) {
@@ -359,7 +264,6 @@ async function finalizePaidOrder(
         }
     }
 
-    await sendPaidOrderEmail(orderId);
 }
 
 // Atualiza o status do pedido e aciona a finalização quando pago.
@@ -430,9 +334,16 @@ export async function updateOrderFromPagBank(
             if (isAutomaticShipmentEnabled()) {
                 after(async () => { await prepareMelhorEnvioShipment(internalOrderId); });
             }
-            await finalizePaidOrder(internalOrderId);
+            try {
+                await finalizePaidOrder(internalOrderId);
+            } finally {
+                scheduleOrderEmails(internalOrderId);
+            }
+
+            return payment;
         }
     }
 
+    scheduleOrderEmails(internalOrderId);
     return payment;
 }

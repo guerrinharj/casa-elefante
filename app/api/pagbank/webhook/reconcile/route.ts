@@ -61,9 +61,7 @@ export async function GET(
     const { data, error } = await db
         .from("pagbank_payments")
         .select("*")
-        .or(
-            "state.in.(prepared,waiting,uncertain),and(state.eq.paid,email_sent_at.is.null)",
-        )
+        .in("state", ["prepared", "waiting", "uncertain"])
         .order(
             "updated_at",
             {

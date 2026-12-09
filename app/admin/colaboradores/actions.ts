@@ -1,5 +1,7 @@
 "use server";
 
+import { createHash } from "node:crypto";
+
 import {
     revalidatePath,
 } from "next/cache";
@@ -9,7 +11,7 @@ import {
 } from "@/lib/auth";
 
 import {
-    resend,
+    sendTransactionalEmail,
 } from "@/lib/resend";
 
 import {
@@ -85,13 +87,8 @@ async function sendCollaboratorInvite({
     const inviteUrl =
         linkData.properties.action_link;
 
-    const {
-        error: emailError,
-    } = await resend.emails.send({
-        from:
-            process.env.RESEND_FROM_EMAIL ??
-            "Casa Elefante <onboarding@resend.dev>",
-
+    const delivery = await sendTransactionalEmail({
+        idempotencyKey: `collaborator-invite/${createHash("sha256").update(inviteUrl).digest("hex")}`,
         to: email,
 
         subject:
@@ -153,12 +150,7 @@ async function sendCollaboratorInvite({
         `,
     });
 
-    if (emailError) {
-        console.error(
-            "Erro ao enviar convite:",
-            emailError,
-        );
-
+    if (delivery.outcome !== "accepted") {
         return {
             success: false,
             error:

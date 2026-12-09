@@ -3,6 +3,7 @@ import {
     NextResponse,
 } from "next/server";
 
+import { scheduleOrderEmails } from "@/lib/emails/order-notifications";
 import { getStoreStaff } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -95,6 +96,8 @@ export async function PATCH(
             },
         );
     }
+
+    scheduleOrderEmails(id);
 
     return NextResponse.json({
         order,

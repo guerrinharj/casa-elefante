@@ -1,3 +1,4 @@
+import { scheduleOrderEmails } from "@/lib/emails/order-notifications";
 import { NextRequest, NextResponse } from "next/server";
 
 import { requireAdmin } from "@/lib/auth";
@@ -101,6 +102,7 @@ export async function POST(request: NextRequest) {
                 p_id: id, p_refunded: refunded, p_paid: paid,
             });
             if (error) throw error;
+            scheduleOrderEmails(orderId);
         }
 
         async function markFailed() {
