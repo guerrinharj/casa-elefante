@@ -13,12 +13,15 @@ const notifications = {
     expired: ["Pagamento expirado | Casa Elefante", "O prazo para pagamento do seu pedido expirou."],
     cancelled: ["Pedido cancelado | Casa Elefante", "Seu pedido foi cancelado."],
     refunded: ["Reembolso confirmado | Casa Elefante", "O reembolso integral do seu pedido foi confirmado."],
+    refund_completed: ["Reembolso confirmado | Casa Elefante", ""],
     shipped: ["Seu pedido Casa Elefante foi enviado", "Seu pedido foi enviado."],
 } as const;
 
 type OrderEmailEvent = keyof typeof notifications;
 type Message = { from: string; to: string; subject: string; html: string };
 type QueuedEmail = {
+    id: string;
+    refund_id: string | null;
     order_id: string;
     event: OrderEmailEvent;
     claim_token: string;
@@ -33,7 +36,7 @@ function escapeHtml(value: string) {
 
 async function buildMessage(
     db: ReturnType<typeof createAdminClient>,
-    { order_id: orderId, event }: QueuedEmail,
+    { order_id: orderId, event, refund_id: refundId }: QueuedEmail,
 ): Promise<Message> {
     const { data: order, error } = await db
         .from("orders")
@@ -45,8 +48,29 @@ async function buildMessage(
         throw new Error("Pedido ou destinatário indisponível.");
     }
 
-    const [subject, body] = notifications[event];
+    const [subject, defaultBody] = notifications[event];
+    let body: string = defaultBody;
     const customerName = escapeHtml(order.customer_name ?? "");
+    if (event === "refund_completed") {
+        if (!refundId) throw new Error("Referência do reembolso indisponível.");
+
+        const { data: refund, error: refundError } = await db
+            .from("pagbank_refunds")
+            .select("amount")
+            .eq("id", refundId)
+            .eq("order_id", orderId)
+            .eq("status", "completed")
+            .maybeSingle();
+
+        if (refundError || !refund) throw new Error("Reembolso confirmado indisponível.");
+
+        const amount = (refund.amount / 100).toLocaleString("pt-BR", {
+            style: "currency",
+            currency: "BRL",
+        });
+        body = `O reembolso de <strong>${amount}</strong> referente ao seu pedido foi confirmado.`;
+    }
+
     let html = `<p>Olá, ${customerName}.</p><p>${body}</p><p>Pedido ${orderId}</p><p>Casa Elefante</p>`;
 
     if (event === "paid") {
@@ -89,14 +113,13 @@ export async function dispatchOrderEmails(orderId?: string) {
     let failed = 0;
 
     for (const email of emails) {
-        const { order_id: id, event, claim_token: token } = email;
+        const { id: emailId, order_id: orderId, event, refund_id: refundId, claim_token: token } = email;
         const updateClaim = (values: Record<string, unknown>) => db
             .from("order_email_outbox")
             .update(values)
-            .eq("order_id", id)
-            .eq("event", event)
+            .eq("id", emailId)
             .eq("claim_token", token)
-            .select("order_id")
+            .select("id")
             .maybeSingle();
 
         try {
@@ -109,7 +132,7 @@ export async function dispatchOrderEmails(orderId?: string) {
                 });
                 if (parkError || !parked) throw new Error("Falha ao sinalizar revisão manual.");
                 failed += 1;
-                console.error("[Pedidos] Revisão manual de envio ambíguo", { orderId: id, event });
+                console.error("[Pedidos] Revisão manual de envio ambíguo", { orderId, event, refundId });
                 continue;
             }
 
@@ -123,7 +146,7 @@ export async function dispatchOrderEmails(orderId?: string) {
 
             const delivery = await sendTransactionalEmail({
                 ...message,
-                idempotencyKey: event === "paid" ? `order-paid/${id}` : `order-${event}/${id}`,
+                idempotencyKey: refundId ? `order-refund/${refundId}` : `order-${event}/${orderId}`,
             });
 
             if (delivery.outcome !== "accepted") {
@@ -150,8 +173,9 @@ export async function dispatchOrderEmails(orderId?: string) {
         } catch (error) {
             failed += 1;
             console.error("[Pedidos] E-mail pendente para nova tentativa", {
-                orderId: id,
+                orderId,
                 event,
+                refundId,
                 reason: error instanceof Error ? error.message : undefined,
             });
         }
