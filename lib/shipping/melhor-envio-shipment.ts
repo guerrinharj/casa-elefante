@@ -2,15 +2,9 @@ import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 
-type Environment = "sandbox" | "production";
+import { getMelhorEnvioApi, getShipmentEnvironment, shipmentUuid } from "@/lib/shipping/melhor-envio-api";
 
-export function getShipmentEnvironment(): Environment {
-    const environment = process.env.MELHOR_ENVIO_ENV?.trim().toLowerCase() || "sandbox";
-    if (environment !== "production" && environment !== "sandbox") {
-        throw new Error("Ambiente do Melhor Envio inválido.");
-    }
-    return environment;
-}
+export { getShipmentEnvironment };
 
 export function isAutomaticShipmentEnabled() {
     return Boolean(process.env.MELHOR_ENVIO_SENDER?.trim());
@@ -38,6 +32,15 @@ function getSender() {
 
 function taxDocument(taxId: string) {
     return taxId.length === 14 ? { company_document: taxId } : { document: taxId };
+}
+
+function validVolume(volume: unknown) {
+    if (!volume || typeof volume !== "object") return false;
+    const dimensions = volume as Record<string, unknown>;
+    return ["width", "height", "length", "weight"].every((key) => {
+        const value = dimensions[key];
+        return typeof value === "number" && Number.isFinite(value) && value > 0;
+    });
 }
 
 export async function prepareMelhorEnvioShipment(orderId: string): Promise<{ shipmentId?: string; error?: string }> {
@@ -75,15 +78,31 @@ export async function prepareMelhorEnvioShipment(orderId: string): Promise<{ shi
         }
 
         if (request.shipment_id) return await linkShipment(request.shipment_id);
+        const api = getMelhorEnvioApi(request.environment);
         if (request.creating) {
-            return { error: "O envio está sendo criado ou aguarda conferência. Confira o carrinho do Melhor Envio pelo ID do pedido antes de repetir." };
+            for (let page = 1; page <= 5; page += 1) {
+                const response = await api.request(`cart?page=${page}`);
+                if (!response.ok) break;
+                const result = await response.json();
+                const shipments: { id?: string; tags?: { tag?: string }[] }[] =
+                    Array.isArray(result) ? result : Array.isArray(result.data) ? result.data : [];
+                const found = shipments.find((entry) =>
+                    typeof entry.id === "string" && shipmentUuid.test(entry.id) && entry.tags?.some(({ tag }) => tag === orderId));
+                if (found?.id) {
+                    const recoveredId = found.id.toLowerCase();
+                    const { error } = await db.from("order_shipping_requests")
+                        .update({ shipment_id: recoveredId, creating: false })
+                        .eq("order_id", orderId).eq("creating", true).is("shipment_id", null);
+                    if (error) throw new Error("Não foi possível reconciliar o envio existente.");
+                    return await linkShipment(recoveredId);
+                }
+                if (!result.next_page_url) break;
+            }
+            return { error: "A criação aguarda confirmação do Melhor Envio. Atualize o pedido para buscar o envio existente." };
         }
 
         const sender = getSender();
-        const environment = getShipmentEnvironment();
-        const token = process.env.MELHOR_ENVIO_ACCESS_TOKEN?.trim();
-        if (!token || environment !== request.environment ||
-            process.env.MELHOR_ENVIO_ORIGIN_CEP?.replace(/\D/g, "") !== request.origin_postal_code) {
+        if (process.env.MELHOR_ENVIO_ORIGIN_CEP?.replace(/\D/g, "") !== request.origin_postal_code) {
             return { error: "A configuração do Melhor Envio diverge da cotação salva." };
         }
 
@@ -111,54 +130,60 @@ export async function prepareMelhorEnvioShipment(orderId: string): Promise<{ shi
             .select("product_name, quantity, unit_price").eq("order_id", orderId);
         if (itemsError || !items?.length) throw new Error("Consulta dos itens do envio.");
 
+        const address = order.shipping_address;
+        const validText = (value: unknown) => typeof value === "string" && Boolean(value.trim());
+        const validEmail = (value: unknown) => typeof value === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+        const validState = (value: unknown) => typeof value === "string" && /^[A-Z]{2}$/.test(value);
+        const agency = sender.agencies?.[request.service_id];
+        if (!validText(order.customer_name) || !validEmail(order.customer_email) ||
+            !address || ![address.street, address.number, address.neighborhood, address.city].every(validText) ||
+            !validState(address.state) || !/^\d{8}$/.test(String(address.postalCode).replace(/\D/g, "")) ||
+            !validEmail(sender.email) || !validState(sender.state_abbr) ||
+            !/^\d{10,11}$/.test(sender.phone.replace(/\D/g, "")) ||
+            !/^\d{8}$/.test(request.origin_postal_code) || !/^\d{10,11}$/.test(request.customer_phone) ||
+            !/^(\d{11}|\d{14})$/.test(request.customer_document) ||
+            !Number.isSafeInteger(request.service_id) || request.service_id <= 0 ||
+            (agency !== undefined && (!Number.isSafeInteger(agency) || agency <= 0)) ||
+            !Array.isArray(request.volumes) || !request.volumes.length ||
+            request.volumes.some((volume: unknown) => !validVolume(volume)) ||
+            items.some((item) => !validText(item.product_name) || !Number.isSafeInteger(item.quantity) ||
+                item.quantity <= 0 || item.unit_price == null || !Number.isFinite(Number(item.unit_price)) || Number(item.unit_price) < 0)) {
+            return { error: "Revise endereço, documentos, produtos e volumes do pedido antes de criar o envio." };
+        }
+
         const { data: claimed, error: claimError } = await db.from("order_shipping_requests")
             .update({ creating: true }).eq("order_id", orderId).eq("creating", false)
             .is("shipment_id", null).select("order_id").maybeSingle();
         if (claimError) throw new Error("Reserva da criação do envio.");
         if (!claimed) return { error: "A criação do envio já foi iniciada. Atualize o pedido em instantes." };
 
-        const host = environment === "sandbox" ? "https://sandbox.melhorenvio.com.br" : "https://melhorenvio.com.br";
-        const address = order.shipping_address;
-        const agency = sender.agencies?.[request.service_id];
-        const response = await fetch(`${host}/api/v2/me/cart`, {
-            method: "POST",
-            headers: {
-                Accept: "application/json",
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${token}`,
-                "User-Agent": "Casa Elefante (contato@casaelefante.com.br)",
+        const response = await api.request("cart", {
+            service: request.service_id,
+            ...(agency ? { agency } : {}),
+            from: {
+                name: sender.name, email: sender.email, phone: sender.phone.replace(/\D/g, ""),
+                address: sender.address, number: sender.number, complement: sender.complement,
+                district: sender.district, city: sender.city, state_abbr: sender.state_abbr,
+                postal_code: request.origin_postal_code, ...taxDocument(sender.tax_id),
+                state_register: invoiceKey ? sender.state_register : "",
+                economic_activity_code: sender.economic_activity_code,
             },
-            cache: "no-store",
-            redirect: "error",
-            signal: AbortSignal.timeout(8000),
-            body: JSON.stringify({
-                service: request.service_id,
-                ...(agency ? { agency } : {}),
-                from: {
-                    name: sender.name, email: sender.email, phone: sender.phone,
-                    address: sender.address, number: sender.number, complement: sender.complement,
-                    district: sender.district, city: sender.city, state_abbr: sender.state_abbr,
-                    postal_code: request.origin_postal_code, ...taxDocument(sender.tax_id),
-                    state_register: invoiceKey ? sender.state_register : "",
-                    economic_activity_code: sender.economic_activity_code,
-                },
-                to: {
-                    name: order.customer_name, email: order.customer_email, phone: request.customer_phone,
-                    ...taxDocument(request.customer_document), address: address.street, number: address.number,
-                    complement: address.complement, district: address.neighborhood, city: address.city,
-                    state_abbr: address.state, postal_code: address.postalCode,
-                },
-                products: items.map((item) => ({
-                    name: item.product_name, quantity: item.quantity, unitary_value: Number(item.unit_price),
-                })),
-                volumes: request.volumes,
-                options: {
-                    insurance_value: items.reduce((sum, item) => sum + Math.round(Number(item.unit_price) * 100) * item.quantity, 0) / 100,
-                    non_commercial: !invoiceKey,
-                    ...(invoiceKey ? { invoice: { key: invoiceKey } } : {}),
-                    tags: [{ tag: orderId, url: null }],
-                },
-            }),
+            to: {
+                name: order.customer_name, email: order.customer_email, phone: request.customer_phone,
+                ...taxDocument(request.customer_document), address: address.street, number: address.number,
+                complement: address.complement, district: address.neighborhood, city: address.city,
+                state_abbr: address.state, postal_code: address.postalCode.replace(/\D/g, ""),
+            },
+            products: items.map((item) => ({
+                name: item.product_name, quantity: item.quantity, unitary_value: Number(item.unit_price),
+            })),
+            volumes: request.volumes,
+            options: {
+                insurance_value: items.reduce((sum, item) => sum + Math.round(Number(item.unit_price) * 100) * item.quantity, 0) / 100,
+                non_commercial: !invoiceKey,
+                ...(invoiceKey ? { invoice: { key: invoiceKey } } : {}),
+                tags: [{ tag: orderId, url: null }],
+            },
         });
 
         if (!response.ok) {
@@ -173,7 +198,7 @@ export async function prepareMelhorEnvioShipment(orderId: string): Promise<{ shi
         }
 
         const result = await response.json();
-        if (typeof result.id !== "string" || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(result.id)) {
+        if (typeof result.id !== "string" || !shipmentUuid.test(result.id)) {
             throw new Error("Identificador do envio ausente.");
         }
 
