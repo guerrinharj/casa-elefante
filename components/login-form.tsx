@@ -117,7 +117,7 @@ export function LoginForm({
                     <div className="flex flex-col gap-2">
                         <label
                             htmlFor="email"
-                            className="font-october text-xl uppercase leading-none text-black"
+                            className="text-xl uppercase leading-none text-black"
                         >
                             Email
                         </label>
@@ -139,7 +139,7 @@ export function LoginForm({
                     <div className="flex flex-col gap-2">
                         <label
                             htmlFor="password"
-                            className="font-october text-xl uppercase leading-none text-black"
+                            className="text-xl uppercase leading-none text-black"
                         >
                             Senha
                         </label>
@@ -169,7 +169,7 @@ export function LoginForm({
                     <button
                         type="submit"
                         disabled={isLoading}
-                        className="mt-2 inline-flex w-full items-center justify-center rounded-xl border border-black bg-white px-6 py-4 font-october text-2xl uppercase leading-none text-black shadow-[-5px_5px_0_0_#000] transition-all duration-200 hover:-translate-y-1 hover:shadow-[-5px_9px_0_0_#000] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-[-5px_5px_0_0_#000]"
+                        className="mt-2 inline-flex w-full items-center justify-center rounded-xl border border-black bg-white px-6 py-4 text-2xl uppercase leading-none text-black shadow-[-5px_5px_0_0_#000] transition-all duration-200 hover:-translate-y-1 hover:shadow-[-5px_9px_0_0_#000] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-[-5px_5px_0_0_#000]"
                     >
                         {isLoading
                             ? "Entrando..."
@@ -183,7 +183,7 @@ export function LoginForm({
 
                         <Link
                             href="/cadastro"
-                            className="mt-4 inline-flex w-full items-center justify-center rounded-xl border border-black bg-white px-4 py-3 text-center font-october text-xl uppercase leading-none text-black shadow-[-5px_5px_0_0_#000] transition-all duration-200 hover:-translate-y-1 hover:shadow-[-5px_9px_0_0_#000]"
+                            className="mt-4 inline-flex w-full items-center justify-center rounded-xl border border-black bg-white px-4 py-3 text-center text-xl uppercase leading-none text-black shadow-[-5px_5px_0_0_#000] transition-all duration-200 hover:-translate-y-1 hover:shadow-[-5px_9px_0_0_#000]"
                         >
                             Cadastre-se como atacadista
                         </Link>
