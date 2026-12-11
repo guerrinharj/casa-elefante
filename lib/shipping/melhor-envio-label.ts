@@ -150,14 +150,17 @@ export async function readLabel(context: Context, includeWallet: boolean) {
     const wallet = balance.status === "fulfilled" ? balance.value : null;
 
     const canPrepareShipment = order.status === "paid" && Boolean(request && !label && isAutomaticShipmentEnabled());
-    let needsInvoiceKey = false;
-    let canAutoIssue = false;
     let preparationError: string | null = null;
     if (canPrepareShipment && !request?.creating) {
         try {
-            needsInvoiceKey = shipmentRequiresInvoice() && !/^\d{44}$/.test(order.nfe_access_key ?? "");
-            canAutoIssue = needsInvoiceKey && includeWallet && invoiceAutomationConfigured() &&
-                getFocusNfeEnvironment() === "producao" && api.environment === "production";
+            const needsInvoiceKey = shipmentRequiresInvoice() && !/^\d{44}$/.test(order.nfe_access_key ?? "");
+            if (needsInvoiceKey) {
+                if (!includeWallet) {
+                    preparationError = "Um administrador pode preparar o frete e consultar a NF-e.";
+                } else if (!invoiceAutomationConfigured() || getFocusNfeEnvironment() !== "producao" || api.environment !== "production") {
+                    preparationError = "A consulta automática da NF-e aguarda a configuração da Focus e do Melhor Envio em produção.";
+                }
+            }
         } catch (error) {
             preparationError = error instanceof Error ? error.message : "Configuração do remetente indisponível.";
         }
@@ -173,8 +176,7 @@ export async function readLabel(context: Context, includeWallet: boolean) {
         purchasedCostCents: label?.purchased_cost_cents ?? (isPaid ? price : null),
         balanceCents: wallet,
         trackingCode: current?.tracking || label?.tracking_code || null,
-        canPrepare: canPrepareShipment && (!needsInvoiceKey || canAutoIssue) && !preparationError,
-        needsInvoiceKey: needsInvoiceKey && !canAutoIssue,
+        canPrepare: canPrepareShipment && !preparationError,
         canBuy: includeWallet && order.status === "paid" && status === "pending" && Boolean(current) &&
             !label?.purchase_requested_at && quotedCostCents !== null && wallet !== null && wallet >= quotedCostCents,
         canResume: order.status === "paid" && status === "released" && Boolean(current),
