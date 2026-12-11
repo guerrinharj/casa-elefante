@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { InvoiceError } from "@/lib/nfe/order-invoice";
 import { getStoreStaff } from "@/lib/auth";
 import { getLabelContext, LabelError, operateLabel, readLabel } from "@/lib/shipping/melhor-envio-label";
 
@@ -8,7 +9,7 @@ export const runtime = "nodejs";
 type RouteContext = { params: Promise<{ id: string }> };
 
 function failure(error: unknown) {
-    if (error instanceof LabelError) return NextResponse.json({ error: error.message }, { status: error.status });
+    if (error instanceof LabelError || error instanceof InvoiceError) return NextResponse.json({ error: error.message }, { status: error.status });
 
     console.error("[Melhor Envio] Falha na operação de etiqueta", { reason: error instanceof Error ? error.message : undefined });
     return NextResponse.json({ error: "Não foi possível consultar ou emitir a etiqueta. Confira a configuração e atualize o status." }, { status: 502 });
@@ -56,8 +57,8 @@ export async function POST(request: Request, { params }: RouteContext) {
     try {
         const { id } = await params;
         const context = await getLabelContext(id);
-        const message = await operateLabel(context, intent, body.expectedCents);
-        return NextResponse.json({ message }, { headers: { "Cache-Control": "private, no-store" } });
+        const result = await operateLabel(context, intent, body.expectedCents, profile.role === "admin", body.consultInvoiceOnly === true);
+        return NextResponse.json(typeof result === "string" ? { message: result } : result, { headers: { "Cache-Control": "private, no-store" } });
     } catch (error) {
         return failure(error);
     }

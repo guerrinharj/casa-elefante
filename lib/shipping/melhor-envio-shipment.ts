@@ -45,6 +45,10 @@ export function shipmentRequiresInvoice() {
     return isAutomaticShipmentEnabled() && getSender().fiscal_mode === "invoice";
 }
 
+export function shipmentTaxId() {
+    return getSender().tax_id;
+}
+
 function taxDocument(taxId: string) {
     return taxId.length === 14 ? { company_document: taxId } : { document: taxId };
 }

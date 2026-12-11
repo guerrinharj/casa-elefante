@@ -112,13 +112,21 @@ export function OrderShippingLabel({ orderId, disabled, canManageInvoice, defaul
             }
 
             if (operation) {
-                const response = await fetch(endpoint, {
-                    method: "POST", headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ intent: operation, expectedCents }),
-                });
-                const result = await response.json();
-                if (!response.ok) throw new Error(result.error ?? "Não foi possível emitir a etiqueta.");
-                setMessage(result.message);
+                for (let attempt = 0; attempt < 8; attempt += 1) {
+                    const response = await fetch(endpoint, {
+                        method: "POST", headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ intent: operation, expectedCents, consultInvoiceOnly: attempt > 0 }),
+                    });
+                    const result = await response.json();
+                    if (!response.ok) throw new Error(result.error ?? "Não foi possível emitir a etiqueta.");
+                    setMessage(result.message);
+                    if (operation !== "prepare" || !result.invoicePending) break;
+                    if (attempt === 7) {
+                        setMessage("A NF-e ainda aguarda autorização. Use Preparar frete para consultar novamente.");
+                        break;
+                    }
+                    await new Promise(resolve => setTimeout(resolve, 5000));
+                }
             }
             await refresh();
         } catch (err) {

@@ -110,6 +110,26 @@ export function OrderCard({
         }
     }
 
+    const [invoice, setInvoice] = useState<{ status: string; danfeUrl?: string | null; xmlUrl?: string | null } | null>(null);
+    const [invoiceError, setInvoiceError] = useState<string | null>(null);
+    const [loadingInvoice, setLoadingInvoice] = useState(false);
+
+    async function consultInvoice() {
+        setLoadingInvoice(true);
+        setInvoiceError(null);
+
+        try {
+            const response = await fetch(`/api/admin/orders/${order.id}/nfe`, { cache: "no-store" });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error ?? "Não foi possível consultar a NF-e.");
+            setInvoice(data);
+        } catch (error) {
+            setInvoiceError(error instanceof Error ? error.message : "Não foi possível consultar a NF-e.");
+        } finally {
+            setLoadingInvoice(false);
+        }
+    }
+
     const [fullyRefunded, setFullyRefunded] = useState(false);
     const [refundRequestId, setRefundRequestId] = useState("");
     const isPaid = order.status === "paid" && !fullyRefunded;
@@ -448,45 +468,11 @@ event: FormEvent<HTMLFormElement>,
                         {isAdmin && (
                             <button
                                 type="button"
-                                disabled={!isPaid}
-                                onClick={async () => {
-                                    if (!window.confirm(
-                                        "Deseja solicitar a emissão da NF-e deste pedido?",
-                                    )) {
-                                        return;
-                                    }
-                                    try {
-                                        const response = await fetch(
-                                            `/api/admin/orders/${order.id}/nfe`,
-                                            {
-                                                method: "POST",
-                                            },
-                                        );
-                                        const data = await response.json();
-                                        if (!response.ok) {
-                                            throw new Error(
-                                                data.error ??
-                                                "Erro ao gerar NF-e.",
-                                            );
-                                        }
-                                        alert(
-                                            "Solicitação de emissão de NF-e enviada.",
-                                        );
-                                    } catch (error) {
-                                        alert(
-                                            error instanceof Error
-                                                ? error.message
-                                                : "Erro ao gerar NF-e.",
-                                        );
-                                    }
-                                }}
-                                className={`rounded-xl border border-black bg-white px-4 py-3  text-xl  leading-none text-black shadow-[-4px_4px_0_0_#000] transition-all duration-200 ${
-                                    isPaid
-                                        ? "hover:-translate-y-1 hover:shadow-[-4px_8px_0_0_#000]"
-                                        : "cursor-not-allowed opacity-40"
-                                }`}
+                                disabled={loadingInvoice}
+                                onClick={() => void consultInvoice()}
+                                className="rounded-xl border border-black bg-white px-4 py-3 text-xl leading-none text-black shadow-[-4px_4px_0_0_#000] disabled:opacity-40"
                             >
-                                Gerar NF-e
+                                {loadingInvoice ? "Consultando NF-e…" : "Consultar NF-e"}
                             </button>
                         )}
                         <OrderShippingLabel
@@ -533,6 +519,21 @@ event: FormEvent<HTMLFormElement>,
                         </button>
                     </div>
                 </div>
+                {invoice && (
+                    <div className="mt-4 flex flex-wrap gap-3 border-t border-black pt-3 text-sm" role="status">
+                        <p>NF-e: {({
+                            nao_emitida: "Aguardando emissão",
+                            chave_cadastrada: "Chave cadastrada",
+                            autorizado: "Autorizada",
+                            processando_autorizacao: "Aguardando autorização",
+                            erro_autorizacao: "Rejeitada",
+                            cancelado: "Cancelada",
+                        } as Record<string, string>)[invoice.status] ?? invoice.status}</p>
+                        {invoice.danfeUrl && <a className="underline" href={invoice.danfeUrl} target="_blank" rel="noopener noreferrer">Abrir DANFE</a>}
+                        {invoice.xmlUrl && <a className="underline" href={invoice.xmlUrl} target="_blank" rel="noopener noreferrer">Baixar XML</a>}
+                    </div>
+                )}
+                {invoiceError && <p role="alert" className="mt-2 text-sm text-red-700">{invoiceError}</p>}
                 {order.shipped && order.shipping_tracking_code && (
                     <p className="mt-3 break-words text-sm text-black">
                         <strong>Código de rastreio</strong> {order.shipping_tracking_code}

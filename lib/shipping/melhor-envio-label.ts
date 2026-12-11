@@ -1,7 +1,10 @@
 import "server-only";
 
+import { getFocusNfeEnvironment } from "@/lib/nfe/focus";
+import { ensureOrderInvoice, invoiceAutomationConfigured, InvoiceError } from "@/lib/nfe/order-invoice";
+
 import { getMelhorEnvioApi, moneyInCents, printableStatuses, shipmentUuid, type MelhorEnvioOrder } from "@/lib/shipping/melhor-envio-api";
-import { isAutomaticShipmentEnabled, prepareMelhorEnvioShipment, shipmentRequiresInvoice } from "@/lib/shipping/melhor-envio-shipment";
+import { isAutomaticShipmentEnabled, prepareMelhorEnvioShipment, shipmentRequiresInvoice, shipmentTaxId } from "@/lib/shipping/melhor-envio-shipment";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 type Intent = "prepare" | "buy" | "resume";
@@ -148,10 +151,13 @@ export async function readLabel(context: Context, includeWallet: boolean) {
 
     const canPrepareShipment = order.status === "paid" && Boolean(request && !label && isAutomaticShipmentEnabled());
     let needsInvoiceKey = false;
+    let canAutoIssue = false;
     let preparationError: string | null = null;
     if (canPrepareShipment && !request?.creating) {
         try {
             needsInvoiceKey = shipmentRequiresInvoice() && !/^\d{44}$/.test(order.nfe_access_key ?? "");
+            canAutoIssue = needsInvoiceKey && includeWallet && invoiceAutomationConfigured() &&
+                getFocusNfeEnvironment() === "producao" && api.environment === "production";
         } catch (error) {
             preparationError = error instanceof Error ? error.message : "Configuração do remetente indisponível.";
         }
@@ -167,8 +173,8 @@ export async function readLabel(context: Context, includeWallet: boolean) {
         purchasedCostCents: label?.purchased_cost_cents ?? (isPaid ? price : null),
         balanceCents: wallet,
         trackingCode: current?.tracking || label?.tracking_code || null,
-        canPrepare: canPrepareShipment && !needsInvoiceKey && !preparationError,
-        needsInvoiceKey,
+        canPrepare: canPrepareShipment && (!needsInvoiceKey || canAutoIssue) && !preparationError,
+        needsInvoiceKey: needsInvoiceKey && !canAutoIssue,
         canBuy: includeWallet && order.status === "paid" && status === "pending" && Boolean(current) &&
             !label?.purchase_requested_at && quotedCostCents !== null && wallet !== null && wallet >= quotedCostCents,
         canResume: order.status === "paid" && status === "released" && Boolean(current),
@@ -183,11 +189,23 @@ export async function readLabel(context: Context, includeWallet: boolean) {
     };
 }
 
-export async function operateLabel(context: Context, intent: Intent, expectedCents?: number) {
+export async function operateLabel(context: Context, intent: Intent, expectedCents?: number, canIssueInvoice = false, consultInvoiceOnly = false) {
     if (context.order.status !== "paid") throw new LabelError("Somente pedidos pagos podem emitir etiquetas.");
 
     if (intent === "prepare") {
         if (context.label) return "O envio já está vinculado a este pedido.";
+        if (!context.request) throw new LabelError("O pedido precisa de uma cotação de frete registrada.");
+        const api = labelApi(context.request.environment);
+
+        if (!context.request.creating && shipmentRequiresInvoice() && !/^\d{44}$/.test(context.order.nfe_access_key ?? "")) {
+            if (!canIssueInvoice) throw new LabelError("Somente administradores podem solicitar a NF-e.", 403);
+            if (!invoiceAutomationConfigured() || getFocusNfeEnvironment() !== "producao" || api.environment !== "production") {
+                throw new InvoiceError("A emissão automática aguarda a configuração da Focus em produção.", 503);
+            }
+            const invoice = await ensureOrderInvoice(context.id, consultInvoiceOnly, shipmentTaxId());
+            if (!invoice.authorized) return { message: "Aguardando autorização da NF-e.", invoicePending: true };
+        }
+
         const result = await prepareMelhorEnvioShipment(context.id);
         if (!result.shipmentId) throw new LabelError(result.error ?? "Não foi possível preparar o envio.");
         return "Envio preparado. Confira o valor antes de confirmar a compra.";

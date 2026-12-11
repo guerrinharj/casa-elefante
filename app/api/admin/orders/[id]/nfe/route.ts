@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getFocusNfeEnvironment } from "@/lib/nfe/focus";
+import { consultOrderInvoice, ensureOrderInvoice, invoiceAutomationConfigured, InvoiceError } from "@/lib/nfe/order-invoice";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -32,7 +34,7 @@ async function getAuthorizedOrder(id: string) {
 
     const { data: order, error: orderError } = await db
         .from("orders")
-        .select("id, status, customer_name, customer_email, customer_document, invoice_number, nfe_status, nfe_reference, nfe_access_key, nfe_issued_at, nfe_email_sent_at")
+        .select("id, status, nfe_access_key")
         .eq("id", id)
         .maybeSingle();
 
@@ -45,61 +47,52 @@ async function getAuthorizedOrder(id: string) {
     return { db, order };
 }
 
-// Consulta somente os dados locais. A consulta remota à Focus será adicionada
-// após definirmos o contrato de sincronização e os estados da emissão.
+function invoiceFailure(error: unknown) {
+    if (error instanceof InvoiceError) return NextResponse.json({ error: error.message }, { status: error.status });
+    console.error("[NF-e] Falha na operação com a Focus", { type: error instanceof Error ? error.name : typeof error });
+    return NextResponse.json({ error: "Não foi possível consultar ou emitir a NF-e na Focus." }, { status: 502 });
+}
+
 export async function GET(_request: NextRequest, context: Context) {
     const { id } = await context.params;
     const result = await getAuthorizedOrder(id);
-    if ("error" in result) {
-        return NextResponse.json({ error: result.error }, { status: result.status });
-    }
+    if ("error" in result) return NextResponse.json({ error: result.error }, { status: result.status });
 
-    const { order } = result;
-    return NextResponse.json({
-        status: order.nfe_status ?? "nao_emitida",
-        reference: order.nfe_reference,
-        accessKey: order.nfe_access_key,
-        invoiceNumber: order.invoice_number,
-        issuedAt: order.nfe_issued_at,
-        emailSentAt: order.nfe_email_sent_at,
-        enabled: false,
-    });
+    try {
+        const invoice = await consultOrderInvoice(id);
+        return NextResponse.json(invoice ?? {
+            status: result.order.nfe_access_key ? "chave_cadastrada" : "nao_emitida",
+            danfeUrl: null,
+            xmlUrl: null,
+        }, { headers: { "Cache-Control": "private, no-store" } });
+    } catch (error) {
+        return invoiceFailure(error);
+    }
 }
 
-// Blueprint seguro: emissão intencionalmente desativada.
-// TODO antes de habilitar:
-// 1. Confirmar regime tributário, credenciamento, certificado e dados do emitente.
-// 2. Validar documento/endereço do destinatário e snapshot dos itens/preços.
-// 3. Configurar NCM, CFOP, CST/CSOSN, origem, impostos e descontos/frete.
-// 4. Implementar reserva atômica/idempotência persistente para impedir duplicidade.
-// 5. Enviar à Focus com referência estável; conciliar timeout consultando a referência.
-// 6. Persistir status e chave autorizada; só então disponibilizar XML/DANFE.
-// 7. Enviar e-mail em operação separada, com registro de sucesso e possibilidade de reenvio.
-export async function POST(_request: NextRequest, context: Context) {
+// Permite testar o contrato fiscal em homologação, sem registrar chave fiscal no pedido.
+export async function POST(request: NextRequest, context: Context) {
+    const origin = request.headers.get("origin");
+    if (origin && origin !== new URL(request.url).origin) {
+        return NextResponse.json({ error: "Origem da solicitação inválida." }, { status: 403 });
+    }
+
     const { id } = await context.params;
     const result = await getAuthorizedOrder(id);
-    if ("error" in result) {
-        return NextResponse.json({ error: result.error }, { status: result.status });
-    }
+    if ("error" in result) return NextResponse.json({ error: result.error }, { status: result.status });
 
-    if (result.order.status !== "paid") {
-        return NextResponse.json(
-            { error: "Somente pedidos pagos podem receber NF-e." },
-            { status: 409 },
-        );
+    try {
+        if (process.env.VERCEL_ENV === "production" || getFocusNfeEnvironment() !== "homologacao") {
+            throw new InvoiceError("Em produção, a emissão começa em Etiqueta Melhor Envio.", 403);
+        }
+        if (result.order.status !== "paid" || !invoiceAutomationConfigured()) {
+            throw new InvoiceError("É preciso um pedido pago e a Focus configurada em homologação.");
+        }
+        const invoice = await ensureOrderInvoice(id);
+        return NextResponse.json(invoice, { status: invoice.authorized ? 200 : 202 });
+    } catch (error) {
+        return invoiceFailure(error);
     }
-
-    if (result.order.nfe_status === "autorizada" || result.order.nfe_status === "processando") {
-        return NextResponse.json(
-            { error: "Este pedido já possui uma emissão autorizada ou em processamento." },
-            { status: 409 },
-        );
-    }
-
-    return NextResponse.json(
-        { error: "Emissão indisponível: configuração fiscal e integração ainda não concluídas." },
-        { status: 501 },
-    );
 }
 
 export async function PATCH(request: NextRequest, context: Context) {

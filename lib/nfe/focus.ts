@@ -1,9 +1,29 @@
+import "server-only";
+
 const FOCUS_NFE_URLS = {
     homologacao: "https://homologacao.focusnfe.com.br",
     producao: "https://api.focusnfe.com.br",
 } as const;
 
-type FocusEnvironment = keyof typeof FOCUS_NFE_URLS;
+export type FocusEnvironment = keyof typeof FOCUS_NFE_URLS;
+
+export class FocusNfeError extends Error {
+    constructor(readonly status: number) {
+        super(`Erro na Focus NFe: ${status}`);
+    }
+}
+
+export function getFocusNfeEnvironment(): FocusEnvironment {
+    const environment = process.env.FOCUS_NFE_ENV?.trim() || "homologacao";
+    if (environment !== "homologacao" && environment !== "producao") {
+        throw new Error("Ambiente Focus NFe inválido.");
+    }
+    return environment;
+}
+
+export function focusNfeUrl(path: string) {
+    return new URL(path, FOCUS_NFE_URLS[getFocusNfeEnvironment()]);
+}
 
 export async function focusNfeRequest<T>(
     path: string,
@@ -11,59 +31,29 @@ export async function focusNfeRequest<T>(
 ): Promise<T> {
     const token = process.env.FOCUS_NFE_TOKEN;
 
-    const environment =
-        process.env.FOCUS_NFE_ENV ?? "homologacao";
-
-    if (!token) {
-        throw new Error(
-            "FOCUS_NFE_TOKEN não configurado.",
-        );
-    }
-
-    if (
-        environment !== "homologacao" &&
-        environment !== "producao"
-    ) {
-        throw new Error(
-            "Ambiente Focus NFe inválido.",
-        );
-    }
-
-    const baseUrl =
-        FOCUS_NFE_URLS[
-            environment as FocusEnvironment
-        ];
+    if (!token?.trim()) throw new Error("FOCUS_NFE_TOKEN não configurado.");
+    const url = focusNfeUrl(path);
 
     const authorization = Buffer.from(
-        `${token}:`,
+        `${token.trim()}:`,
     ).toString("base64");
 
     const response = await fetch(
-        `${baseUrl}${path}`,
+        url,
         {
             ...options,
             headers: {
+                Accept: "application/json",
                 "Content-Type": "application/json",
                 Authorization: `Basic ${authorization}`,
                 ...options.headers,
             },
             cache: "no-store",
+            redirect: "error",
+            signal: AbortSignal.timeout(8000),
         },
     );
 
-    const data: unknown = await response.json();
-
-    if (!response.ok) {
-        console.error(
-            "Erro na API Focus NFe:",
-            response.status,
-            data,
-        );
-
-        throw new Error(
-            `Erro na Focus NFe: ${response.status}`,
-        );
-    }
-
-    return data as T;
+    if (!response.ok) throw new FocusNfeError(response.status);
+    return await response.json() as T;
 }
