@@ -10,8 +10,19 @@ export function isAutomaticShipmentEnabled() {
     return Boolean(process.env.MELHOR_ENVIO_SENDER?.trim());
 }
 
+class ShipmentConfigurationError extends Error {}
+
 function getSender() {
-    const sender = JSON.parse(process.env.MELHOR_ENVIO_SENDER ?? "{}");
+    const raw = process.env.MELHOR_ENVIO_SENDER?.trim() ?? "";
+    let sender;
+
+    try {
+        const json = raw.startsWith("'") && raw.endsWith("'") ? raw.slice(1, -1) : raw;
+        const parsed = JSON.parse(json);
+        sender = typeof parsed === "string" ? JSON.parse(parsed) : parsed;
+    } catch {
+        throw new ShipmentConfigurationError("MELHOR_ENVIO_SENDER está com JSON inválido. Confira a configuração do remetente na Vercel.");
+    }
     const required = ["name", "email", "phone", "address", "number", "district", "city", "state_abbr"];
     if (
         !sender ||
@@ -19,7 +30,7 @@ function getSender() {
         !/^(\d{11}|\d{14})$/.test(sender.tax_id ?? "") ||
         !["invoice", "non_commercial"].includes(sender.fiscal_mode)
     ) {
-        throw new Error("Configure os dados e o regime fiscal do remetente no Melhor Envio.");
+        throw new ShipmentConfigurationError("MELHOR_ENVIO_SENDER está incompleto. Confira os dados e o regime fiscal do remetente na Vercel.");
     }
 
     return sender as {
@@ -211,6 +222,10 @@ export async function prepareMelhorEnvioShipment(orderId: string): Promise<{ shi
         }
         return await linkShipment(shipmentId);
     } catch (error) {
+        if (error instanceof ShipmentConfigurationError) {
+            console.error("[Melhor Envio] Configuração do remetente inválida.", { orderId, reason: error.message });
+            return { error: error.message };
+        }
         console.error("Falha ao preparar envio do Melhor Envio.", { orderId, type: error instanceof Error ? error.name : typeof error });
         return { error: "Não foi possível preparar o envio. Confira o pedido e o carrinho do Melhor Envio." };
     }
