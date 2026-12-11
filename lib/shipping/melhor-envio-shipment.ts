@@ -41,6 +41,10 @@ function getSender() {
     };
 }
 
+export function shipmentRequiresInvoice() {
+    return isAutomaticShipmentEnabled() && getSender().fiscal_mode === "invoice";
+}
+
 function taxDocument(taxId: string) {
     return taxId.length === 14 ? { company_document: taxId } : { document: taxId };
 }

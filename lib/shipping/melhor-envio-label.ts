@@ -1,7 +1,7 @@
 import "server-only";
 
 import { getMelhorEnvioApi, moneyInCents, printableStatuses, shipmentUuid, type MelhorEnvioOrder } from "@/lib/shipping/melhor-envio-api";
-import { isAutomaticShipmentEnabled, prepareMelhorEnvioShipment } from "@/lib/shipping/melhor-envio-shipment";
+import { isAutomaticShipmentEnabled, prepareMelhorEnvioShipment, shipmentRequiresInvoice } from "@/lib/shipping/melhor-envio-shipment";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 type Intent = "prepare" | "buy" | "resume";
@@ -17,7 +17,7 @@ export async function getLabelContext(id: string) {
 
     const db = createAdminClient();
     const [order, label, request] = await Promise.all([
-        db.from("orders").select("status, shipping").eq("id", id).maybeSingle(),
+        db.from("orders").select("status, shipping, nfe_access_key").eq("id", id).maybeSingle(),
         db.from("order_shipping_labels").select("shipment_id, environment, provider_status, tracking_code, carrier_name, service_name, quoted_cost_cents, purchased_cost_cents, purchase_requested_at, generation_requested_at").eq("order_id", id).maybeSingle(),
         db.from("order_shipping_requests").select("order_id, environment, service_id, creating").eq("order_id", id).maybeSingle(),
     ]);
@@ -146,6 +146,17 @@ export async function readLabel(context: Context, includeWallet: boolean) {
     const quotedCostCents = status === "pending" ? price ?? label?.quoted_cost_cents ?? null : label?.quoted_cost_cents ?? null;
     const wallet = balance.status === "fulfilled" ? balance.value : null;
 
+    const canPrepareShipment = order.status === "paid" && Boolean(request && !label && isAutomaticShipmentEnabled());
+    let needsInvoiceKey = false;
+    let preparationError: string | null = null;
+    if (canPrepareShipment && !request?.creating) {
+        try {
+            needsInvoiceKey = shipmentRequiresInvoice() && !/^\d{44}$/.test(order.nfe_access_key ?? "");
+        } catch (error) {
+            preparationError = error instanceof Error ? error.message : "Configuração do remetente indisponível.";
+        }
+    }
+
     return {
         shipmentId: label?.shipment_id ?? null,
         status,
@@ -156,18 +167,19 @@ export async function readLabel(context: Context, includeWallet: boolean) {
         purchasedCostCents: label?.purchased_cost_cents ?? (isPaid ? price : null),
         balanceCents: wallet,
         trackingCode: current?.tracking || label?.tracking_code || null,
-        canPrepare: order.status === "paid" && Boolean(request && !label && isAutomaticShipmentEnabled()),
+        canPrepare: canPrepareShipment && !needsInvoiceKey && !preparationError,
+        needsInvoiceKey,
         canBuy: includeWallet && order.status === "paid" && status === "pending" && Boolean(current) &&
             !label?.purchase_requested_at && quotedCostCents !== null && wallet !== null && wallet >= quotedCostCents,
         canResume: order.status === "paid" && status === "released" && Boolean(current),
         canPrint: Boolean(status && printableStatuses.has(status)),
         awaitingPurchase: status === "pending" && Boolean(label?.purchase_requested_at),
         awaitingGeneration: status === "released" && Boolean(label?.generation_requested_at),
-        warning: shipment.status === "rejected" ? "Status salvo. O Melhor Envio está indisponível para atualização."
+        warning: preparationError ?? (shipment.status === "rejected" ? "Status salvo. O Melhor Envio está indisponível para atualização."
             : includeWallet && balance.status === "rejected" ? "Saldo indisponível no momento."
                 : !request && !label ? "Pedido anterior ao registro dos dados da cotação. A emissão automática não está disponível."
                     : status === "pending" && wallet !== null && quotedCostCents !== null && wallet < quotedCostCents
-                        ? "Saldo insuficiente na carteira do Melhor Envio." : null,
+                        ? "Saldo insuficiente na carteira do Melhor Envio." : null),
     };
 }
 

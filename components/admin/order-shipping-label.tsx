@@ -12,6 +12,7 @@ type Label = {
     balanceCents: number | null;
     trackingCode: string | null;
     canPrepare: boolean;
+    needsInvoiceKey: boolean;
     canBuy: boolean;
     canResume: boolean;
     canPrint: boolean;
@@ -34,14 +35,17 @@ function formatMoney(cents: number | null) {
     return cents === null ? "—" : currency.format(cents / 100);
 }
 
-export function OrderShippingLabel({ orderId, disabled, defaultOpen = false }: {
+export function OrderShippingLabel({ orderId, disabled, canManageInvoice, defaultOpen = false }: {
     orderId: string;
     disabled: boolean;
+    canManageInvoice: boolean;
     defaultOpen?: boolean;
 }) {
     const [open, setOpen] = useState(defaultOpen);
     const [label, setLabel] = useState<Label | null>(null);
     const [busy, setBusy] = useState(false);
+    const [savingInvoice, setSavingInvoice] = useState(false);
+    const [invoiceKey, setInvoiceKey] = useState("");
     const [error, setError] = useState<string | null>(null);
     const [message, setMessage] = useState<string | null>(null);
     const [confirmCost, setConfirmCost] = useState<number | null>(null);
@@ -126,6 +130,30 @@ export function OrderShippingLabel({ orderId, disabled, defaultOpen = false }: {
         }
     }
 
+    async function saveInvoice() {
+        if (busy || savingInvoice || !/^\d{44}$/.test(invoiceKey)) return;
+
+        setSavingInvoice(true);
+        setError(null);
+        setMessage(null);
+        try {
+            const response = await fetch(`/api/admin/orders/${orderId}/nfe`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ accessKey: invoiceKey }),
+            });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error ?? "Não foi possível salvar a chave da NF-e.");
+
+            setInvoiceKey("");
+            await run("prepare");
+        } catch (err) {
+            setError(err instanceof Error ? err.message : "Não foi possível salvar a chave da NF-e.");
+        } finally {
+            setSavingInvoice(false);
+        }
+    }
+
     function printLabel() {
         const viewer = frame.current?.contentWindow;
         if (!viewer) return;
@@ -144,7 +172,7 @@ export function OrderShippingLabel({ orderId, disabled, defaultOpen = false }: {
                 <button
                     type="button"
                     aria-expanded={open}
-                    disabled={busy}
+                    disabled={busy || savingInvoice}
                     onClick={() => {
                         setOpen(!open);
                         if (!open) void run("open");
@@ -183,11 +211,36 @@ export function OrderShippingLabel({ orderId, disabled, defaultOpen = false }: {
                     {label?.awaitingGeneration && <p role="status">Aguardando geração da etiqueta.</p>}
                     {error && <p role="alert" className="text-red-700">{error}</p>}
 
+                    {label?.needsInvoiceKey && canManageInvoice && !disabled && (
+                        <form
+                            className="grid w-full gap-3 rounded-lg border border-black bg-[#FFFDE9] p-3"
+                            onSubmit={(event) => { event.preventDefault(); void saveInvoice(); }}
+                        >
+                            <label className="grid gap-1 font-medium">
+                                Chave da NF-e já emitida
+                                <input
+                                    className="w-full rounded-lg border border-black bg-white px-3 py-2 font-mono"
+                                    inputMode="numeric"
+                                    value={invoiceKey}
+                                    onChange={(event) => setInvoiceKey(event.target.value.replace(/\D/g, "").slice(0, 44))}
+                                    disabled={busy || savingInvoice}
+                                    required
+                                />
+                            </label>
+                            <button type="submit" className={`${button} justify-self-start`} disabled={invoiceKey.length !== 44 || busy || savingInvoice}>
+                                {savingInvoice ? "Salvando…" : "Salvar chave e preparar frete"}
+                            </button>
+                        </form>
+                    )}
+                    {label?.needsInvoiceKey && !canManageInvoice && (
+                        <p role="status">O envio aguarda a chave da NF-e. Um administrador pode cadastrá-la.</p>
+                    )}
+
                     <div className="flex flex-wrap gap-3">
                         {label?.canPrepare && <button type="button" className={button} disabled={busy || disabled} onClick={() => void run("prepare")}>{label.status === "preparing" ? "Retomar preparação" : "Preparar frete"}</button>}
                         {label?.canBuy && <button type="button" className={button} disabled={busy || disabled} onClick={() => setConfirmCost(label.quotedCostCents)}>Comprar frete e gerar etiqueta</button>}
                         {label?.canResume && <button type="button" className={button} disabled={busy || disabled} onClick={() => void run("resume")}>Retomar geração</button>}
-                        <button type="button" className={button} disabled={busy} onClick={() => void run()}>Atualizar status</button>
+                        <button type="button" className={button} disabled={busy || savingInvoice} onClick={() => void run()}>Atualizar status</button>
                         {label?.canPrint && (
                             <>
                                 <button type="button" className={button} onClick={() => { printRequested.current = false; setPdfReady(false); setPreview(!preview); }}>{preview ? "Ocultar etiqueta" : "Visualizar etiqueta"}</button>

@@ -7,7 +7,7 @@ import { shipmentUuid } from "@/lib/shipping/melhor-envio-api";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export default async function OrderDetailsPage({ params }: { params: Promise<{ id: string }> }) {
-    await requireStoreStaff();
+    const { profile } = await requireStoreStaff();
     const { id } = await params;
     if (!shipmentUuid.test(id)) notFound();
 
@@ -25,7 +25,7 @@ export default async function OrderDetailsPage({ params }: { params: Promise<{ i
                 <p className="mt-3">{order.customer_name}</p>
                 <p>{Number(order.total).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</p>
             </section>
-            <OrderShippingLabel orderId={order.id} disabled={order.status !== "paid"} defaultOpen />
+            <OrderShippingLabel orderId={order.id} disabled={order.status !== "paid"} canManageInvoice={profile.role === "admin"} defaultOpen />
         </div>
     );
 }

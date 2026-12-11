@@ -493,6 +493,7 @@ event: FormEvent<HTMLFormElement>,
                             key={order.id}
                             orderId={order.id}
                             disabled={!isPaid}
+                            canManageInvoice={isAdmin}
                         />
                         {isAdmin && (
                             <button
