@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 import { NextResponse } from "next/server";
 
 import { InvoiceError } from "@/lib/nfe/order-invoice";
@@ -11,7 +12,7 @@ type RouteContext = { params: Promise<{ id: string }> };
 function failure(error: unknown) {
     if (error instanceof LabelError || error instanceof InvoiceError) return NextResponse.json({ error: error.message }, { status: error.status });
 
-    console.error("[Melhor Envio] Falha na operação de etiqueta", { reason: error instanceof Error ? error.message : undefined });
+    logger.error("[Melhor Envio] Falha na operação de etiqueta", { reason: error instanceof Error ? error.message : undefined });
     return NextResponse.json({ error: "Não foi possível consultar ou emitir a etiqueta. Confira a configuração e atualize o status." }, { status: 502 });
 }
 

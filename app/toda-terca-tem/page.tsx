@@ -1,3 +1,5 @@
+import { connection } from "next/server";
+import { logger } from "@/lib/logger";
 
 import {
     Suspense,
@@ -16,8 +18,8 @@ import {
 } from "@/components/products/product-search";
 
 import {
-    createClient,
-} from "@/lib/supabase/server";
+    publicStore,
+} from "@/lib/public-store";
 
 import {
     PageHeader,
@@ -36,7 +38,8 @@ export type Performance = {
 };
 
 export default async function TodaTercaTemPage() {
-    const supabase = await createClient();
+    await connection();
+    const supabase = publicStore("performances", 3600);
 
     const {
         data: performances,
@@ -67,7 +70,7 @@ export default async function TodaTercaTemPage() {
         );
 
     if (error) {
-        console.error(
+        logger.error(
             "Toda Terça Tem Supabase error:",
             {
                 message: error.message,

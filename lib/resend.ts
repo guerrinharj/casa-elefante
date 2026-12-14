@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 import "server-only";
 
 import { Resend } from "resend";
@@ -33,7 +34,7 @@ export async function sendTransactionalEmail({ idempotencyKey, from, ...message 
         );
 
         if (error || !data?.id) {
-            console.error("[Resend] Envio sem confirmação", {
+            logger.error("[Resend] Envio sem confirmação", {
                 idempotencyKey,
                 code: error?.name,
                 status: error?.statusCode,
@@ -43,10 +44,10 @@ export async function sendTransactionalEmail({ idempotencyKey, from, ...message 
             return { outcome: rejected ? "rejected" : "unknown" } as const;
         }
 
-        console.info("[Resend] Envio aceito", { idempotencyKey, emailId: data.id });
+        logger.info("[Resend] Envio aceito", { idempotencyKey, emailId: data.id });
         return { outcome: "accepted", emailId: data.id } as const;
     } catch (error) {
-        console.error("[Resend] Falha no envio", {
+        logger.error("[Resend] Falha no envio", {
             idempotencyKey,
             code: error instanceof Error ? error.name : undefined,
         });

@@ -1,4 +1,7 @@
 "use client";
+import { logger } from "@/lib/logger";
+
+import { startPaymentPoll } from "@/lib/payment-poll";
 import {
     type FormEvent,
     useEffect,
@@ -65,7 +68,9 @@ export function CheckoutForm({ requireDeliveryPhone }: { requireDeliveryPhone: b
         useState("");
     const [environment, setEnvironment] =
         useState("");
-    const [recoveringPayment, setRecoveringPayment] = 
+    const automaticCheck = useRef(false);
+    const manualCheck = useRef(false);
+    const [pollEnded, setPollEnded] =
         useState(false);
     const [sdkReady, setSdkReady] =
         useState(false);
@@ -173,49 +178,40 @@ export function CheckoutForm({ requireDeliveryPhone }: { requireDeliveryPhone: b
             );
         }
     }, [payment?.status, clearCart]);
+    const waitingForPayment = payment?.status === "pending" || payment?.status === "unknown";
     useEffect(() => {
-        const shouldPollPending =
-            payment && ["pending", "unknown"].includes(payment.status);
-        if (!recoveringPayment && !shouldPollPending) return;
+        if (!waitingForPayment) return;
+        setPollEnded(false);
         let active = true;
-        let timeout: ReturnType<typeof setTimeout>;
-        const interval = recoveringPayment ? 1_000 : 3_000;
-        const poll = async () => {
+        const stop = startPaymentPoll(async () => {
             const attempt = attemptRef.current;
-            if (!attempt) return;
+            if (!attempt || manualCheck.current || automaticCheck.current) return false;
+            automaticCheck.current = true;
             try {
                 const result = await checkPayment(attempt);
-                if (active && result.success) {
-                    setPayment(result.payment);
-                    if (recoveringPayment) {
-                        setRecoveringPayment(false);
-                    }
-                }
-            } catch {
-                // Continua consultando automaticamente.
+                if (!active || attemptRef.current !== attempt) return true;
+                if (!result.success) return false;
+                setPayment(result.payment);
+                return !["pending", "unknown"].includes(result.payment.status);
+            } finally {
+                automaticCheck.current = false;
             }
-            if (active) {
-                timeout = setTimeout(poll, interval);
-            }
-        };
-        if (recoveringPayment) {
-            void poll();
-        } else {
-            timeout = setTimeout(poll, interval);
-        }
+        }, () => setPollEnded(true));
         return () => {
             active = false;
-            clearTimeout(timeout);
+            stop();
         };
-    }, [payment?.status, recoveringPayment]);
+    }, [waitingForPayment, payment?.orderId]);
+
     async function handleCheckPayment(
 recover = false,
     ) {
         const attempt =
             attemptRef.current;
-        if (!attempt || checking) {
+        if (!attempt || checking || automaticCheck.current || manualCheck.current) {
             return;
         }
+        manualCheck.current = true;
         setChecking(true);
         setError(null);
         try {
@@ -234,6 +230,7 @@ recover = false,
                 "Não foi possível consultar o pagamento.",
             );
         } finally {
+            manualCheck.current = false;
             setChecking(false);
         }
     }
@@ -293,7 +290,7 @@ value: string,
                 data.uf ?? "",
             );
         } catch (error) {
-            console.error(
+            logger.error(
                 "Erro ao buscar CEP:",
                 error,
             );
@@ -663,9 +660,9 @@ string | undefined;
                 {!paid && !closed && (
                     <>
                         <p className="text-sm">
-                            A confirmação será atualizada
-                            automaticamente. Mantenha esta aba
-                            aberta para acompanhar.
+                            {pollEnded
+                                ? "Use Verificar pagamento para consultar a confirmação."
+                                : "A confirmação será atualizada automaticamente. Mantenha esta aba aberta para acompanhar."}
                         </p>
                         <button
                             type="button"
@@ -711,22 +708,6 @@ string | undefined;
                 <Link href="/" className="underline">
                     Voltar à loja
                 </Link>
-            </section>
-        );
-    }
-        if (recoveringPayment && !payment) {
-        return (
-            <section
-                role="status"
-                className="mx-auto flex max-w-xl flex-col gap-4 rounded-xl border border-black bg-[#FFFDE9] p-6"
-            >
-                <h2 className="font-october text-2xl font-bold">
-                    Verificando pagamento
-                </h2>
-                <p>
-                    Estamos consultando o PagBank. O status será atualizado
-                    automaticamente.
-                </p>
             </section>
         );
     }

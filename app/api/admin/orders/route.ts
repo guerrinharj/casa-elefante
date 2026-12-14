@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 import {
     NextRequest,
     NextResponse,
@@ -94,10 +95,11 @@ export async function GET(
     let ordersQuery =
         supabase
             .from("orders")
-            .select("*")
+            .select("id, customer_name, customer_email, total, status, shipped, shipping_tracking_code, shipping_customer_message, shipping_address, created_at")
             .order("created_at", {
                 ascending: false,
-            });
+            })
+            .order("id", { ascending: false });
 
     /*
      * Só aplica o filtro caso
@@ -126,7 +128,7 @@ export async function GET(
     );
 
     if (ordersError) {
-        console.error(
+        logger.error(
             "Erro ao carregar pedidos:",
             ordersError,
         );
@@ -189,7 +191,7 @@ export async function GET(
         );
 
     if (itemsError) {
-        console.error(
+        logger.error(
             "Erro ao carregar order_items:",
             itemsError,
         );
@@ -258,7 +260,7 @@ export async function GET(
           };
 
     if (productsError) {
-        console.error(
+        logger.error(
             "Erro ao carregar produtos:",
             productsError,
         );

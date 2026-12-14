@@ -1,0 +1,13 @@
+User-agent: *
+Disallow: /?*genre=
+Disallow: /?*format=
+Disallow: /?*year=
+Disallow: /?*artist=
+Disallow: /?*label=
+Disallow: /?*country=
+Disallow: /?*condition=
+Disallow: /?*availability=
+Disallow: /?*pre_order=
+Disallow: /?*search=
+Disallow: /api/
+Disallow: /admin/

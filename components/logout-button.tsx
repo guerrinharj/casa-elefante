@@ -1,4 +1,5 @@
 "use client";
+import { logger } from "@/lib/logger";
 
 import { useRouter } from "next/navigation";
 
@@ -19,7 +20,7 @@ export function LogoutButton({
         const { error } = await supabase.auth.signOut();
 
         if (error) {
-            console.error("Erro ao fazer logout:", error);
+            logger.error("Erro ao fazer logout:", error);
             return;
         }
 

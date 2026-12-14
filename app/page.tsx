@@ -1,3 +1,5 @@
+import { logger } from "@/lib/logger";
+import { publicStore } from "@/lib/public-store";
 import {
     Suspense,
 } from "react";
@@ -8,6 +10,7 @@ import {
 
 import {
     Sidebar,
+    SidebarProvider,
 } from "@/components/layout/sidebar";
 
 import {
@@ -42,6 +45,10 @@ import {
     PageHeader,
 } from "@/components/layout/page-header";
 
+export const metadata = {
+    alternates: { canonical: "https://www.casaelefante.com.br/" },
+};
+
 type HomePageProps = {
     searchParams: Promise<{
         genre?: string;
@@ -57,23 +64,9 @@ type HomePageProps = {
     }>;
 };
 
-export default async function HomePage({
-    searchParams,
-}: HomePageProps) {
-    const filters = await searchParams;
-
-    const hasActiveFilters = Object.values(
-        filters,
-    ).some((value) => {
-        return (
-            typeof value === "string" &&
-            value.trim() !== ""
-        );
-    });
-
-    const supabase = await createClient();
-
+async function getFeaturedContent() {
     const {
+        isLoggedIn,
         isWholesale,
         isAdmin,
         wholesaleStatus,
@@ -93,6 +86,7 @@ export default async function HomePage({
      * RECORD OF THE WEEK
      */
 
+    const supabase = isLoggedIn ? await createClient() : publicStore("catalog", 300);
     let featuredQuery = supabase
         .from("products")
         .select(`
@@ -132,7 +126,7 @@ export default async function HomePage({
         { data: featuredPerformances, error: performancesError },
     ] = await Promise.all([
         featuredQuery.order("created_at", { ascending: false }),
-        supabase
+        publicStore("performances", 900)
             .from("performances")
             .select("id, name, slug, cover_image, location")
             .eq("published", true)
@@ -143,16 +137,39 @@ export default async function HomePage({
     ]);
 
     if (performancesError) {
-        console.error("Erro ao buscar apresentações para os destaques:", performancesError);
+        logger.error("Erro ao buscar apresentações para os destaques:", performancesError);
     }
 
     if (featuredError) {
-        console.error(
+        logger.error(
             "Erro ao buscar produtos destacados:",
             featuredError,
         );
     }
 
+    return { featuredProducts, featuredPerformances, isWholesale, isAdmin, wholesaleStatus };
+}
+
+export default async function HomePage({
+    searchParams,
+}: HomePageProps) {
+    const filters = Object.fromEntries(
+        Object.entries(await searchParams).map(([key, value]) =>
+            [key, Array.isArray(value) ? value[0] : value]),
+    );
+
+    const hasActiveFilters = Object.values(
+        filters,
+    ).some((value) => {
+        return (
+            typeof value === "string" &&
+            value.trim() !== ""
+        );
+    });
+
+    const { featuredProducts, featuredPerformances, isWholesale, isAdmin, wholesaleStatus } = hasActiveFilters
+        ? { featuredProducts: [], featuredPerformances: [], isWholesale: false, isAdmin: false, wholesaleStatus: null }
+        : await getFeaturedContent();
     const hasFeaturedContent =
         (featuredProducts?.length ?? 0) > 0 ||
         (featuredPerformances?.length ?? 0) > 0;
@@ -188,7 +205,7 @@ export default async function HomePage({
                 />
             </section>
 
-            {/* STORE CONTAINER */}
+            <SidebarProvider filters={filters}>
 
             <div
                 className="
@@ -296,7 +313,7 @@ export default async function HomePage({
                     {!hasActiveFilters &&
                         hasFeaturedContent && (
                             <FeaturedProductsCarousel
-                                products={featuredProducts ?? []}
+                                products={(featuredProducts ?? []).map(row => ({ ...row, images: row.images?.slice(0, 1) }))}
                                 performances={featuredPerformances ?? []}
                                 isWholesale={isWholesale || isAdmin}
                                 wholesaleStatus={wholesaleStatus}
@@ -315,6 +332,7 @@ export default async function HomePage({
 
                 </main>
             </div>
+            </SidebarProvider>
         </div>
     );
 }

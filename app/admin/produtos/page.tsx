@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 
 import Link from "next/link";
 import { RecordOfTheWeek } from "@/components/admin/record-of-the-week";
@@ -80,11 +81,11 @@ export default async function AdminProductsPage({
     ]);
 
     if (recordError) {
-        console.error("Erro ao carregar Disco da Semana:", recordError);
+        logger.error("Erro ao carregar Disco da Semana:", recordError);
     }
 
     if (error) {
-        console.error(
+        logger.error(
             "Erro ao carregar produtos:",
             error,
         );

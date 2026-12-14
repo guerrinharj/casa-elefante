@@ -4,9 +4,7 @@
 import Image from "next/image";
 import Link from "next/link";
 
-import {
-    useState,
-} from "react";
+import { useSearchParams } from "next/navigation";
 
 import {
     Play,
@@ -15,9 +13,7 @@ import {
 
 import tttPlaceholder from "@/app/images/ttt-3-preto.png";
 
-import {
-    DraggableComponent,
-} from "@/components/layout/draggable-component";
+
 
 
 import {
@@ -61,7 +57,7 @@ export function PerformanceList({
         playPerformance,
     } = useAudioPlayer();
 
-    const [search, setSearch] = useState("");
+    const search = useSearchParams().get("search") ?? "";
 
     const normalizedSearch = search
         .trim()
@@ -72,7 +68,7 @@ export function PerformanceList({
             "",
         );
 
-    const filteredPerformances = performances.filter(
+    const filteredPerformances = !normalizedSearch ? performances : performances.filter(
         (performance) => {
             const searchableText = [
                 performance.name,
@@ -160,7 +156,7 @@ export function PerformanceList({
                             >
                                 {/* CAPA */}
 
-                                <Link
+                                <Link prefetch={false}
                                     href={`/toda-terca-tem/${performance.slug}`}
                                     className="
                                         relative
@@ -240,7 +236,7 @@ export function PerformanceList({
 
                                     {/* NOME DO ARTISTA */}
 
-                                    <Link
+                                    <Link prefetch={false}
                                         href={`/toda-terca-tem/${performance.slug}`}
                                         className="
                                             block
@@ -288,7 +284,7 @@ export function PerformanceList({
                                             pt-2
                                         "
                                     >
-                                        <Link
+                                        <Link prefetch={false}
                                             href={`/toda-terca-tem/${performance.slug}`}
                                             className="
                                                 text-xs

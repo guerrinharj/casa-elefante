@@ -86,6 +86,7 @@ export default function PerformancePage() {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
+        const controller = new AbortController();
         async function loadPerformance() {
             setLoading(true);
 
@@ -118,7 +119,9 @@ export default function PerformancePage() {
                     "published",
                     true,
                 )
+                .abortSignal(controller.signal)
                 .single();
+            if (controller.signal.aborted) return;
 
             if (error || !data) {
                 setPerformance(null);
@@ -132,6 +135,7 @@ export default function PerformancePage() {
         }
 
         void loadPerformance();
+        return () => controller.abort();
     }, [params.slug]);
 
     if (loading) {

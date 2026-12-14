@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -70,7 +71,7 @@ export async function prepareMelhorEnvioShipment(orderId: string): Promise<{ shi
     const db = createAdminClient();
     try {
         const [requestResult, labelResult] = await Promise.all([
-            db.from("order_shipping_requests").select("*").eq("order_id", orderId).maybeSingle(),
+            db.from("order_shipping_requests").select("creating, customer_document, customer_phone, environment, origin_postal_code, service_id, shipment_id, volumes").eq("order_id", orderId).maybeSingle(),
             db.from("order_shipping_labels").select("shipment_id").eq("order_id", orderId).maybeSingle(),
         ]);
         if (requestResult.error || labelResult.error) throw new Error("Consulta do envio local.");
@@ -84,9 +85,10 @@ export async function prepareMelhorEnvioShipment(orderId: string): Promise<{ shi
         if (orderError) throw new Error("Consulta dos dados do pedido.");
         if (order?.status !== "paid") return { error: "O pedido ainda não está pago." };
 
+        const environment = request.environment;
         async function linkShipment(shipmentId: string) {
             const { error } = await db.from("order_shipping_labels").upsert(
-                { order_id: orderId, shipment_id: shipmentId, environment: request.environment },
+                { order_id: orderId, shipment_id: shipmentId, environment },
                 { onConflict: "order_id", ignoreDuplicates: true },
             );
             if (error) throw new Error("Vínculo do envio ao pedido.");
@@ -133,7 +135,7 @@ export async function prepareMelhorEnvioShipment(orderId: string): Promise<{ shi
                 return { error: "O banco ainda não tem o campo da chave da NF-e. Aplique a migration fiscal antes de preparar o envio." };
             }
             if (error) {
-                console.error("Falha ao consultar a chave da NF-e.", { orderId, code: error.code });
+                logger.error("Falha ao consultar a chave da NF-e.", { orderId, code: error.code });
                 return { error: "Não foi possível consultar a chave da NF-e deste pedido." };
             }
             invoiceKey = invoice?.nfe_access_key?.replace(/\D/g, "");
@@ -212,7 +214,7 @@ export async function prepareMelhorEnvioShipment(orderId: string): Promise<{ shi
                     .update({ creating: false }).eq("order_id", orderId).is("shipment_id", null);
                 if (error) throw new Error("Liberação da reserva do envio.");
             }
-            console.error("Melhor Envio recusou a inclusão no carrinho.", { orderId, status: response.status });
+            logger.error("Melhor Envio recusou a inclusão no carrinho.", { orderId, status: response.status });
             return { error: "O Melhor Envio recusou a criação do envio. Confira as permissões e os dados de postagem." };
         }
 
@@ -225,16 +227,16 @@ export async function prepareMelhorEnvioShipment(orderId: string): Promise<{ shi
         const { error: saveError } = await db.from("order_shipping_requests")
             .update({ shipment_id: shipmentId, creating: false }).eq("order_id", orderId);
         if (saveError) {
-            console.error("Melhor Envio criou um envio que precisa de reconciliação.", { orderId, shipmentId });
+            logger.error("Melhor Envio criou um envio que precisa de reconciliação.", { orderId, shipmentId });
             throw new Error("Registro do ID do envio.");
         }
         return await linkShipment(shipmentId);
     } catch (error) {
         if (error instanceof ShipmentConfigurationError) {
-            console.error("[Melhor Envio] Configuração do remetente inválida.", { orderId, reason: error.message });
+            logger.error("[Melhor Envio] Configuração do remetente inválida.", { orderId, reason: error.message });
             return { error: error.message };
         }
-        console.error("Falha ao preparar envio do Melhor Envio.", { orderId, type: error instanceof Error ? error.name : typeof error });
+        logger.error("Falha ao preparar envio do Melhor Envio.", { orderId, type: error instanceof Error ? error.name : typeof error });
         return { error: "Não foi possível preparar o envio. Confira o pedido e o carrinho do Melhor Envio." };
     }
 }

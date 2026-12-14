@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 import { NextResponse } from "next/server";
 
 import { getStoreStaff } from "@/lib/auth";
@@ -27,7 +28,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     } catch (error) {
         if (error instanceof LabelError) return NextResponse.json({ error: error.message }, { status: error.status });
 
-        console.error("[Melhor Envio] Falha ao carregar PDF oficial", { type: error instanceof Error ? error.name : typeof error });
+        logger.error("[Melhor Envio] Falha ao carregar PDF oficial", { type: error instanceof Error ? error.name : typeof error });
         return NextResponse.json({ error: "Não foi possível carregar o PDF oficial da etiqueta." }, { status: 502 });
     }
 }

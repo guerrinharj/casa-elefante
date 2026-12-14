@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 
 import {
     NextRequest,
@@ -12,7 +13,7 @@ import {
     createClient,
 } from "@/lib/supabase/server";
 
-const PRODUCTS_PER_PAGE = 24;
+import { catalogQuery, PRODUCTS_PER_PAGE } from "@/lib/catalog";
 
 export async function GET(
     request: NextRequest,
@@ -63,7 +64,7 @@ export async function GET(
 
         if (
             !Number.isSafeInteger(rawPage) ||
-            rawPage < 0
+            rawPage < 0 || rawPage > Math.floor(2147483647 / PRODUCTS_PER_PAGE) - 1
         ) {
             return NextResponse.json(
                 {
@@ -87,236 +88,18 @@ export async function GET(
          * Filtros
          */
 
-        const genre =
-            searchParams.get("genre");
-
-        const format =
-            searchParams.get("format");
-
-        const year =
-            searchParams.get("year");
-
-        const artist =
-            searchParams.get("artist");
-
-        const label =
-            searchParams.get("label");
-
-        const search =
-            searchParams.get("search");
-
-        const condition =
-            searchParams.get("condition");
-
-        const availability =
-            searchParams.get("availability");
-
-        const preOrder =
-            searchParams.get("pre_order");
-
-        const country =
-            searchParams.get("country");
-
-        /*
-         * Consulta principal
-         */
-
-        let query = supabase
-            .from("products")
-            .select(`
-                id,
-                name,
-                slug,
-                artist,
-                price,
-                year,
-                format,
-                images,
-                stock,
-                condition,
-                pre_order,
-                wholesale_only
-            `)
-            .gt(
-                "stock",
-                0,
-            )
-            .order(
-                "created_at",
-                {
-                    ascending: false,
-                },
-            )
-            .order(
-                "id",
-                {
-                    ascending: false,
-                },
-            );
-
-        /*
-         * Permissões de atacado
-         */
-
-        if (!canSeeWholesaleOnly) {
-            query = query.eq(
-                "wholesale_only",
-                false,
-            );
-        }
-
-        /*
-         * Gênero
-         */
-
-        if (genre) {
-            query = query.eq(
-                "genre",
-                genre,
-            );
-        }
-
-        /*
-         * Formato
-         */
-
-        if (format) {
-            query = query.eq(
-                "format",
-                format,
-            );
-        }
-
-        /*
-         * Ano
-         */
-
-        if (year) {
-            const numericYear = Number(year);
-
-            if (
-                Number.isInteger(numericYear)
-            ) {
-                query = query.eq(
-                    "year",
-                    numericYear,
-                );
-            }
-        }
-
-        /*
-         * Artista
-         */
-
-        if (artist) {
-            query = query.ilike(
-                "artist",
-                `%${artist}%`,
-            );
-        }
-
-        /*
-         * Gravadora
-         */
-
-        if (label) {
-            query = query.ilike(
-                "label",
-                `%${label}%`,
-            );
-        }
-
-        /*
-         * País
-         */
-
-        if (country) {
-            query = query.eq(
-                "country",
-                country,
-            );
-        }
-
-        /*
-         * Condição
-         */
-
-        if (condition) {
-            query = query.eq(
-                "condition",
-                condition,
-            );
-        }
-
-        /*
-         * Disponibilidade
-         */
-
-        if (availability === "pre_order") {
-            query = query.eq(
-                "pre_order",
-                true,
-            );
-        }
-
-        if (availability === "ready") {
-            query = query.eq(
-                "pre_order",
-                false,
-            );
-        }
-
-        /*
-         * Pré-venda
-         */
-
-        if (preOrder !== null) {
-            query = query.eq(
-                "pre_order",
-                preOrder === "true",
-            );
-        }
-
-        /*
-         * Busca por nome ou artista
-         *
-         * Remove caracteres especiais
-         * que podem interferir na sintaxe
-         * do filtro OR do PostgREST.
-         */
-
-        if (search) {
-            const safeSearch = search
-                .trim()
-                .replace(/[%_,()."\\]/g, " ")
-                .replace(/\s+/g, " ")
-                .trim();
-
-            if (safeSearch) {
-                query = query.or(
-                    `name.ilike.%${safeSearch}%,artist.ilike.%${safeSearch}%`,
-                );
-            }
-        }
-
-        /*
-         * Executar consulta paginada
-         */
-
-        const {
-            data,
-            error,
-        } = await query.range(
-            from,
-            to,
+        const filters = Object.fromEntries(searchParams);
+        const { data, error } = await catalogQuery(
+            supabase, filters, canSeeWholesaleOnly, page, false, request.signal,
         );
+        if (request.signal.aborted) return new NextResponse(null, { status: 499 });
 
         /*
          * Tratamento de erros
          */
 
         if (error) {
-            console.error(
+            logger.error(
                 "[API PRODUCTS] Erro no Supabase:",
                 {
                     code: error.code,
@@ -349,7 +132,7 @@ export async function GET(
          */
 
         return NextResponse.json(
-            data ?? [],
+            (data ?? []).map(row => ({ ...row, images: row.images?.slice(0, 1) })),
             {
                 headers: {
                     "Cache-Control": "no-store",
@@ -357,7 +140,7 @@ export async function GET(
             },
         );
     } catch (error) {
-        console.error(
+        logger.error(
             "[API PRODUCTS] Erro inesperado:",
             error,
         );

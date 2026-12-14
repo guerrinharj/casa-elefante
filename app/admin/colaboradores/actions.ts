@@ -1,4 +1,5 @@
 "use server";
+import { logger } from "@/lib/logger";
 
 import { createHash } from "node:crypto";
 
@@ -72,7 +73,7 @@ async function sendCollaboratorInvite({
         });
 
     if (linkError) {
-        console.error(
+        logger.error(
             "Erro ao gerar link:",
             linkError,
         );
@@ -237,7 +238,7 @@ export async function createCollaborator({
         userError ||
         !userData.user
     ) {
-        console.error(
+        logger.error(
             "Erro ao criar usuário:",
             userError,
         );
@@ -279,7 +280,7 @@ export async function createCollaborator({
         });
 
     if (profileError) {
-        console.error(
+        logger.error(
             "Erro ao criar profile:",
             profileError,
         );
@@ -441,7 +442,7 @@ export async function removeCollaborator(
         );
 
     if (authError) {
-        console.error(
+        logger.error(
             "Erro ao remover usuário:",
             authError,
         );
@@ -472,7 +473,7 @@ export async function removeCollaborator(
         );
 
     if (profileError) {
-        console.error(
+        logger.error(
             "Erro ao remover profile:",
             profileError,
         );

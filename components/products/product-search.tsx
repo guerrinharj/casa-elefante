@@ -80,6 +80,11 @@ export function ProductSearch({
 
             const query = params.toString();
 
+            if (pathname === "/toda-terca-tem") {
+                window.history.replaceState(null, "", query ? `${pathname}?${query}` : pathname);
+                return;
+            }
+
             router.replace(
                 query
                     ? `${pathname}?${query}`

@@ -42,21 +42,10 @@ export function ProductCard({
 
             <div className="relative aspect-square w-full shrink-0 overflow-hidden rounded-md bg-neutral-100">
                 {image ? (
-                    <img
+                    <img loading="lazy" decoding="async"
                         src={image}
                         alt={product.name}
-                        className={`
-                            h-full
-                            w-full
-                            object-cover
-                            transition-all
-                            duration-300
-                            ${
-                                isPendingWholesaleProduct
-                                    ? "grayscale opacity-50"
-                                    : "group-hover:scale-[1.02]"
-                            }
-                        `}
+                        className={`h-full w-full object-cover transition-all duration-300 ${ isPendingWholesaleProduct ? "grayscale opacity-50" : "group-hover:scale-[1.02]" }`}
                     />
                 ) : (
                     <div className="flex h-full w-full items-center justify-center text-xs">
@@ -67,20 +56,7 @@ export function ProductCard({
                 {product.wholesale_only && (
                     <div className="absolute bottom-2 left-2">
                         <span
-                            className="
-                                inline-block
-                                rounded-full
-                                border
-                                border-black
-                                bg-[#FFFDE9]
-                                px-2
-                                py-1
-                                text-[9px]
-                                font-medium
-                                uppercase
-                                tracking-wide
-                                shadow-[2px_2px_0_0_#000]
-                            "
+                            className="inline-block rounded-full border border-black bg-[#FFFDE9] px-2 py-1 text-[9px] font-medium uppercase tracking-wide shadow-[2px_2px_0_0_#000]"
                         >
                             Exclusivo atacadistas
                         </span>
@@ -90,20 +66,7 @@ export function ProductCard({
                 {isPendingWholesaleProduct && (
                     <div className="absolute inset-0 flex items-center justify-center bg-[#FFFDE9]/30">
                         <span
-                            className="
-                                rounded-full
-                                border
-                                border-black
-                                bg-[#FFFDE9]
-                                px-2
-                                py-1.5
-                                text-center
-                                text-[9px]
-                                font-medium
-                                uppercase
-                                tracking-wide
-                                shadow-[2px_2px_0_0_#000]
-                            "
+                            className="rounded-full border border-black bg-[#FFFDE9] px-2 py-1.5 text-center text-[9px] font-medium uppercase tracking-wide shadow-[2px_2px_0_0_#000]"
                         >
                             Aguardando aprovação
                         </span>
@@ -118,13 +81,7 @@ export function ProductCard({
                 {/* NOME DO DISCO */}
 
                 <h2
-                    className="
-                        w-full
-                        truncate
-                        text-sm
-                        font-medium
-                        leading-4
-                    "
+                    className="w-full truncate text-sm font-medium leading-4"
                     title={product.name}
                 >
                     {product.name}
@@ -133,13 +90,7 @@ export function ProductCard({
                 {/* ARTISTA */}
 
                 <p
-                    className="
-                        mt-1
-                        w-full
-                        truncate
-                        text-xs
-                        leading-4
-                    "
+                    className="mt-1 w-full truncate text-xs leading-4"
                     title={product.artist}
                 >
                     {product.artist}
@@ -181,29 +132,12 @@ export function ProductCard({
         </>
     );
 
-    const baseCardClasses = `
-        flex
-        w-full
-        min-w-0
-        flex-col
-        gap-2
-        overflow-hidden
-        rounded-lg
-        border
-        border-black
-        p-2
-        shadow-[-4px_4px_0_0_#000]
-    `;
+    const baseCardClasses = `flex w-full min-w-0 flex-col gap-2 overflow-hidden rounded-lg border border-black p-2 shadow-[-4px_4px_0_0_#000]`;
 
     if (isPendingWholesaleProduct) {
         return (
             <div
-                className={`
-                    ${baseCardClasses}
-                    cursor-not-allowed
-                    bg-[#FFFDE9]
-                    opacity-70
-                `}
+                className={`${baseCardClasses} cursor-not-allowed bg-[#FFFDE9] opacity-70`}
             >
                 {cardContent}
             </div>
@@ -211,20 +145,9 @@ export function ProductCard({
     }
 
     return (
-        <Link
+        <Link prefetch={false}
             href={`/produtos/${product.slug}`}
-            className={`
-                group
-                ${baseCardClasses}
-                bg-white
-                text-black
-                transition-all
-                duration-200
-                ease-out
-                hover:translate-x-1
-                hover:-translate-y-1
-                hover:shadow-[-8px_8px_0_0_#000]
-            `}
+            className={`group ${baseCardClasses} bg-white text-black transition-all duration-200 ease-out hover:translate-x-1 hover:-translate-y-1 hover:shadow-[-8px_8px_0_0_#000]`}
         >
             {cardContent}
         </Link>

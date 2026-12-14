@@ -6,6 +6,7 @@ import {
     useContext,
     useEffect,
     useRef,
+    useMemo,
     useState,
 } from "react";
 
@@ -20,7 +21,7 @@ import type {
 type AudioPlayerContextType = {
     currentPerformance: Performance | null;
     isPlaying: boolean;
-    currentTime: number;
+
     duration: number;
     volume: number;
     playPerformance: (performance: Performance) => void;
@@ -30,6 +31,12 @@ type AudioPlayerContextType = {
     changeVolume: (value: number) => void;
     toggleMute: () => void;
 };
+
+const ProgressContext = createContext(0);
+
+export function useAudioProgress() {
+    return useContext(ProgressContext);
+}
 
 const AudioPlayerContext =
     createContext<AudioPlayerContextType | undefined>(
@@ -135,106 +142,101 @@ export function AudioPlayerProvider({
         });
     }, [currentPerformance]);
 
-    function playPerformance(performance: Performance) {
-        if (!performance.audio_url) {
-            return;
+    const controls = useMemo(() => {
+        function playPerformance(performance: Performance) {
+            if (!performance.audio_url) {
+                return;
+            }
+
+            if (currentPerformance?.id === performance.id) {
+                const audio = audioRef.current;
+
+                if (audio?.paused) {
+                    void audio.play().catch(() => {
+                        setIsPlaying(false);
+                    });
+                }
+
+                return;
+            }
+
+            setCurrentPerformance(performance);
         }
 
-        if (currentPerformance?.id === performance.id) {
+        function clearPerformance() {
+            audioRef.current?.pause();
+            setIsPlaying(false);
+            setCurrentPerformance(null);
+        }
+
+        function togglePlay() {
             const audio = audioRef.current;
 
-            if (audio?.paused) {
+            if (!audio || !currentPerformance?.audio_url) {
+                return;
+            }
+
+            if (audio.paused) {
                 void audio.play().catch(() => {
                     setIsPlaying(false);
                 });
+            } else {
+                audio.pause();
+            }
+        }
+
+        function seekTo(seconds: number) {
+            const audio = audioRef.current;
+
+            if (!audio || !Number.isFinite(audio.duration)) {
+                return;
             }
 
-            return;
+            const next = Math.max(
+                0,
+                Math.min(seconds, audio.duration),
+            );
+
+            audio.currentTime = next;
+            setCurrentTime(next);
         }
 
-        setCurrentPerformance(performance);
-    }
+        function changeVolume(value: number) {
+            const next = Math.max(
+                0,
+                Math.min(1, value),
+            );
 
-    function clearPerformance() {
-        audioRef.current?.pause();
-        setIsPlaying(false);
-        setCurrentPerformance(null);
-    }
+            if (next > 0) {
+                previousVolume.current = next;
+            }
 
-    function togglePlay() {
-        const audio = audioRef.current;
+            if (audioRef.current) {
+                audioRef.current.volume = next;
+            }
 
-        if (!audio || !currentPerformance?.audio_url) {
-            return;
+            setVolume(next);
         }
 
-        if (audio.paused) {
-            void audio.play().catch(() => {
-                setIsPlaying(false);
-            });
-        } else {
-            audio.pause();
-        }
-    }
-
-    function seekTo(seconds: number) {
-        const audio = audioRef.current;
-
-        if (!audio || !Number.isFinite(audio.duration)) {
-            return;
+        function toggleMute() {
+            changeVolume(
+                volume === 0
+                    ? previousVolume.current || 1
+                    : 0,
+            );
         }
 
-        const next = Math.max(
-            0,
-            Math.min(seconds, audio.duration),
-        );
-
-        audio.currentTime = next;
-        setCurrentTime(next);
-    }
-
-    function changeVolume(value: number) {
-        const next = Math.max(
-            0,
-            Math.min(1, value),
-        );
-
-        if (next > 0) {
-            previousVolume.current = next;
-        }
-
-        if (audioRef.current) {
-            audioRef.current.volume = next;
-        }
-
-        setVolume(next);
-    }
-
-    function toggleMute() {
-        changeVolume(
-            volume === 0
-                ? previousVolume.current || 1
-                : 0,
-        );
-    }
+        return {
+            currentPerformance, isPlaying, duration, volume, playPerformance,
+            clearPerformance, togglePlay, seekTo, changeVolume, toggleMute,
+        };
+    }, [currentPerformance, isPlaying, duration, volume]);
 
     return (
-        <AudioPlayerContext.Provider
-            value={{
-                currentPerformance,
-                isPlaying,
-                currentTime,
-                duration,
-                volume,
-                playPerformance,
-                clearPerformance,
-                togglePlay,
-                seekTo,
-                changeVolume,
-                toggleMute,
-            }}
-        >
-            {children}
+        <AudioPlayerContext.Provider value={controls}>
+            <ProgressContext.Provider value={currentTime}>
+                {children}
+            </ProgressContext.Provider>
 
             <audio
                 ref={audioRef}

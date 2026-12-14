@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 import { requireStoreStaff } from "@/lib/auth";
 
 import Link from "next/link";
@@ -110,7 +111,7 @@ export default async function AdminCouponsPage() {
             );
 
         if (error) {
-            console.error(
+            logger.error(
                 "Erro ao excluir cupom:",
                 error,
             );
@@ -150,7 +151,7 @@ export default async function AdminCouponsPage() {
         );
 
     if (error) {
-        console.error(
+        logger.error(
             "Erro ao carregar cupons:",
             error,
         );

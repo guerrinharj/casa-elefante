@@ -1,3 +1,5 @@
+"use client";
+
 import type { ReactNode } from "react";
 
 import { HeaderLogo } from "@/components/layout/header-logo";
@@ -28,28 +30,12 @@ export function PageHeader({
         ? "bg-[#FFFDE9]"
         : "bg-[#D2232A]";
 
-    const panelStyle = `
-        relative isolate h-[160px] w-full overflow-hidden border border-black
-        md:h-[220px] lg:h-[260px] ${panelClassName}
-    `;
+    const panelStyle = `relative isolate h-[160px] w-full overflow-hidden border border-black md:h-[220px] lg:h-[260px] ${panelClassName}`;
 
     const logo = (
         <span
             aria-hidden="true"
-            className="
-                pointer-events-none
-                absolute
-                left-1/2
-                top-1/2
-                flex
-                w-[200%]
-                -translate-x-1/2
-                -translate-y-1/2
-                -rotate-[17deg]
-                flex-col
-                items-start
-                justify-center
-            "
+            className="pointer-events-none absolute left-1/2 top-1/2 flex w-[200%] -translate-x-1/2 -translate-y-1/2 -rotate-[17deg] flex-col items-start justify-center"
         >
             {Array.from(
                 { length: ROW_COUNT },
@@ -60,15 +46,7 @@ export function PageHeader({
                     return (
                         <span
                             key={rowIndex}
-                            className="
-                                page-header-marquee
-                                flex
-                                w-max
-                                shrink-0
-                                items-center
-                                whitespace-nowrap
-                                motion-reduce:animate-none
-                            "
+                            className="page-header-marquee flex w-max shrink-0 items-center whitespace-nowrap motion-reduce:animate-none"
                             style={{
                                 animationDirection:
                                     isReverse
@@ -89,11 +67,7 @@ export function PageHeader({
                                 (_, groupIndex) => (
                                     <span
                                         key={groupIndex}
-                                        className="
-                                            flex
-                                            shrink-0
-                                            items-center
-                                        "
+                                        className="flex shrink-0 items-center"
                                     >
                                         {Array.from(
                                             {
@@ -102,40 +76,16 @@ export function PageHeader({
                                             (_, index) => (
                                                 <span
                                                     key={index}
-                                                    className={`
-                                                        flex
-                                                        shrink-0
-                                                        items-center
-                                                        font-october
-                                                        text-[42px]
-                                                        uppercase
-                                                        leading-[0.95]
-                                                        tracking-tight
-                                                        sm:text-[56px]
-                                                        md:text-[72px]
-                                                        lg:text-[90px]
-                                                        xl:text-[110px]
-                                                        ${textColor}
-                                                    `}
+                                                    className={`flex shrink-0 items-center font-october text-[42px] uppercase leading-[0.95] tracking-tight sm:text-[56px] md:text-[72px] lg:text-[90px] xl:text-[110px] ${textColor}`}
                                                 >
                                                     <span
-                                                        className="
-                                                            shrink-0
-                                                            px-3
-                                                            md:px-5
-                                                        "
+                                                        className="shrink-0 px-3 md:px-5"
                                                     >
                                                         {title}
                                                     </span>
 
                                                     <span
-                                                        className="
-                                                            shrink-0
-                                                            px-1
-                                                            text-[0.45em]
-                                                            leading-none
-                                                            md:px-2
-                                                        "
+                                                        className="shrink-0 px-1 text-[0.45em] leading-none md:px-2"
                                                     >
                                                         ✳
                                                     </span>
@@ -154,16 +104,7 @@ export function PageHeader({
 
     return (
         <header
-            className={`
-                mb-8
-                w-full
-                min-w-0
-                px-4
-                pt-8
-                md:px-6
-                md:pt-12
-                ${className}
-            `}
+            className={`mb-8 w-full min-w-0 px-4 pt-8 md:px-6 md:pt-12 ${className}`}
         >
             <h1 className="sr-only">{title}</h1>
 

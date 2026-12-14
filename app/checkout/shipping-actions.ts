@@ -1,4 +1,5 @@
 "use server";
+import { logger } from "@/lib/logger";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -201,7 +202,7 @@ export async function calculateShipping(
 
     const environment = process.env.MELHOR_ENVIO_ENV?.trim().toLowerCase() || "sandbox";
     if (environment !== "sandbox" && environment !== "production") {
-        console.error("Melhor Envio: MELHOR_ENVIO_ENV inválido.");
+        logger.error("Melhor Envio: MELHOR_ENVIO_ENV inválido.");
         return unavailableQuote;
     }
 
@@ -209,7 +210,7 @@ export async function calculateShipping(
         process.env.MELHOR_ENVIO_ORIGIN_CEP?.replace(/\D/g, "");
 
     if (!token || originPostalCode?.length !== 8) {
-        console.error("Melhor Envio: token ausente ou CEP de origem inválido.");
+        logger.error("Melhor Envio: token ausente ou CEP de origem inválido.");
         return {
             success: false,
             error: "O cálculo de frete ainda não está configurado.",
@@ -238,7 +239,7 @@ export async function calculateShipping(
         );
 
         if (!response.ok) {
-            console.error("Melhor Envio: cotação recusada.", {
+            logger.error("Melhor Envio: cotação recusada.", {
                 environment,
                 status: response.status,
             });
@@ -249,7 +250,7 @@ export async function calculateShipping(
             await response.json();
 
         if (!Array.isArray(data)) {
-            console.error("Melhor Envio: formato inesperado na resposta de cotação.");
+            logger.error("Melhor Envio: formato inesperado na resposta de cotação.");
             return unavailableQuote;
         }
 
@@ -302,7 +303,7 @@ export async function calculateShipping(
             options,
         };
     } catch (error) {
-        console.error("Melhor Envio: falha ao consultar a cotação.", {
+        logger.error("Melhor Envio: falha ao consultar a cotação.", {
             type: error instanceof Error ? error.name : typeof error,
         });
         return unavailableQuote;

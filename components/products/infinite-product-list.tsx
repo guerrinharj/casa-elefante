@@ -1,4 +1,5 @@
 "use client";
+import { logger } from "@/lib/logger";
 
 import {
     useCallback,
@@ -178,6 +179,7 @@ export function InfiniteProductList({
 
     const loadMore = useCallback(async () => {
         if (
+            document.hidden ||
             loadingRef.current ||
             !hasMoreRef.current ||
             errorRef.current
@@ -236,17 +238,6 @@ export function InfiniteProductList({
             });
 
             if (!response.ok) {
-                const body = await response.text();
-
-                console.error(
-                    "[InfiniteProductList] Erro na API:",
-                    {
-                        url,
-                        status: response.status,
-                        body,
-                    },
-                );
-
                 throw new Error(
                     `Erro HTTP ${response.status} ao carregar produtos.`,
                 );
@@ -324,7 +315,7 @@ export function InfiniteProductList({
                 return;
             }
 
-            console.error(
+            logger.error(
                 "[InfiniteProductList] Erro:",
                 error,
             );
@@ -389,9 +380,15 @@ export function InfiniteProductList({
             },
         );
 
-        observer.observe(sentinel);
+        const resume = () => {
+            observer.disconnect();
+            if (!document.hidden) observer.observe(sentinel);
+        };
+        document.addEventListener("visibilitychange", resume);
+        resume();
 
         return () => {
+            document.removeEventListener("visibilitychange", resume);
             observer.disconnect();
         };
     }, [

@@ -1,8 +1,9 @@
 "use client";
+import { logger } from "@/lib/logger";
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useSyncExternalStore, useId, useRef, useState } from "react";
 import { LogOut, Menu, ShoppingCart, UserPlus, UserRound, X } from "lucide-react";
 
 import { useCart } from "@/components/cart/cart-provider";
@@ -25,10 +26,14 @@ const focusStyle = "focus-visible:outline focus-visible:outline-2 focus-visible:
 const interactionStyle = "transition-colors hover:bg-black/5 active:bg-black/10 [&>*]:transition-transform active:[&>*]:translate-x-px active:[&>*]:translate-y-px motion-reduce:[&>*]:transition-none";
 const actionStyle = `site-dock__action relative grid place-items-center border-l border-black ${interactionStyle} ${focusStyle}`;
 
+const subscribeHydration = () => () => {};
+
 export function NavbarClient({ name, isLoggedIn, accountHref }: NavbarClientProps) {
     const pathname = usePathname();
     const router = useRouter();
-    const { totalItems } = useCart();
+    const cart = useCart();
+    const hydrated = useSyncExternalStore(subscribeHydration, () => true, () => false);
+    const totalItems = hydrated ? cart.totalItems : 0;
     const { navigate, isTransitioning } = usePageTransition();
     const menuId = useId();
     const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -89,7 +94,7 @@ export function NavbarClient({ name, isLoggedIn, accountHref }: NavbarClientProp
             router.replace("/");
             router.refresh();
         } catch (error) {
-            console.error("Erro ao fazer logout:", error);
+            logger.error("Erro ao fazer logout:", error);
             setLoggingOut(false);
         }
     }

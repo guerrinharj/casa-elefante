@@ -1,4 +1,5 @@
 "use client";
+import { logger } from "@/lib/logger";
 
 import {
     createContext,
@@ -164,12 +165,8 @@ export function CartProvider({
                                           )
                                         : 1;
 
-                                const {
-                                    minimumQuantity:
-                                        _minimumQuantity,
-                                    ...cartItem
-                                } =
-                                    item;
+                                const cartItem = { ...item };
+                                delete cartItem.minimumQuantity;
 
                                 return {
                                     ...cartItem,
@@ -464,7 +461,7 @@ export function CartProvider({
 
             return true;
         } catch (error) {
-            console.error(
+            logger.error(
                 "Erro ao aplicar cupom:",
                 error,
             );

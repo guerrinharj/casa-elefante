@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 import { NextRequest, NextResponse } from "next/server";
 import { getUserAccess } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -59,7 +60,7 @@ export async function GET(request: NextRequest) {
 
     const { data, error } = await query.range(from, to);
     if (error) {
-        console.error("Erro ao carregar produtos:", error);
+        logger.error("Erro ao carregar produtos:", error);
         return NextResponse.json({ error: "Erro ao carregar produtos." }, { status: 500 });
     }
     return NextResponse.json(data ?? []);

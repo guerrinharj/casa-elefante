@@ -1,5 +1,8 @@
 
 "use client";
+import { logger } from "@/lib/logger";
+
+import { invalidateStore } from "@/app/admin/cache-actions";
 
 import Link from "next/link";
 
@@ -536,7 +539,7 @@ export function ProductSpreadsheetImporter() {
             setProducts(parsedProducts);
             setErrors(validationErrors);
         } catch (error) {
-            console.error(error);
+            logger.error("Falha ao ler planilha", error);
 
             setErrors([
                 {
@@ -764,7 +767,7 @@ export function ProductSpreadsheetImporter() {
                     successCount += 1;
                     setImportedCount(successCount);
                 } catch (error) {
-                    console.error(
+                    logger.error(
                         `Erro na linha ${product.row}:`,
                         error,
                     );
@@ -778,6 +781,7 @@ export function ProductSpreadsheetImporter() {
                 }
             }
 
+            await invalidateStore("catalog").catch(() => logger.warn("Falha ao invalidar cache."));
             setErrors(importErrors);
             setFinished(true);
         } finally {

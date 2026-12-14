@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 
@@ -18,7 +19,7 @@ export async function GET(request: Request) {
     try {
         return NextResponse.json(await dispatchOrderEmails());
     } catch (error) {
-        console.error("[Pedidos] Falha na fila de e-mails", {
+        logger.error("[Pedidos] Falha na fila de e-mails", {
             reason: error instanceof Error ? error.message : undefined,
         });
         return NextResponse.json({ error: "Falha ao processar a fila." }, { status: 503 });

@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 
 import Link from "next/link";
 
@@ -65,7 +66,7 @@ export default async function AdminPerformancesPage() {
         );
 
     if (error) {
-        console.error(
+        logger.error(
             "Admin performances error:",
             error,
         );

@@ -1,5 +1,8 @@
 
 "use client";
+import { logger } from "@/lib/logger";
+
+import { invalidateStore } from "@/app/admin/cache-actions";
 
 import Link from "next/link";
 
@@ -717,7 +720,7 @@ export default function ImportPerformancesPage() {
                             .remove(uploadedPaths);
 
                         if (cleanupError) {
-                            console.error(
+                            logger.error(
                                 "Erro ao limpar arquivos:",
                                 cleanupError,
                             );
@@ -743,6 +746,7 @@ export default function ImportPerformancesPage() {
             }
 
             setFinished(true);
+            await invalidateStore("performances").catch(() => logger.warn("Falha ao invalidar cache."));
             router.refresh();
         } catch (error) {
             setMessage(

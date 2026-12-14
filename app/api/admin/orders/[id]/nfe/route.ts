@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 import { NextRequest, NextResponse } from "next/server";
 import { getFocusNfeEnvironment } from "@/lib/nfe/focus";
 import { consultOrderInvoice, ensureOrderInvoice, invoiceAutomationConfigured, InvoiceError } from "@/lib/nfe/order-invoice";
@@ -49,7 +50,7 @@ async function getAuthorizedOrder(id: string) {
 
 function invoiceFailure(error: unknown) {
     if (error instanceof InvoiceError) return NextResponse.json({ error: error.message }, { status: error.status });
-    console.error("[NF-e] Falha na operação com a Focus", { type: error instanceof Error ? error.name : typeof error });
+    logger.error("[NF-e] Falha na operação com a Focus", { type: error instanceof Error ? error.name : typeof error });
     return NextResponse.json({ error: "Não foi possível consultar ou emitir a NF-e na Focus." }, { status: 502 });
 }
 
@@ -131,7 +132,7 @@ export async function PATCH(request: NextRequest, context: Context) {
         .maybeSingle();
 
     if (error) {
-        console.error("[NF-e] Falha ao salvar chave existente", { orderId: id, code: error.code });
+        logger.error("[NF-e] Falha ao salvar chave existente", { orderId: id, code: error.code });
         return NextResponse.json({ error: "Não foi possível salvar a chave da NF-e." }, { status: 500 });
     }
     if (!saved) {

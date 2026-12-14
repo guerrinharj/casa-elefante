@@ -312,7 +312,7 @@ function ProductPreview({
     }
 
     return (
-        <Link
+        <Link prefetch={false}
             href={`/produtos/${product.slug}`}
             className={className}
         >
@@ -323,7 +323,7 @@ function ProductPreview({
 
 function PerformancePreview({ performance }: { performance: FeaturedPerformance }) {
     return (
-        <Link
+        <Link prefetch={false}
             href={`/toda-terca-tem/${performance.slug}`}
             className="group flex min-w-0 items-start gap-2 sm:gap-3"
         >
@@ -711,7 +711,7 @@ export function FeaturedProductsCarousel({
                                         {!isProductLocked(
                                             recordOfTheWeek,
                                         ) && (
-                                            <Link
+                                            <Link prefetch={false}
                                                 href={`/produtos/${recordOfTheWeek.slug}`}
                                                 aria-label={`Ver ${recordOfTheWeek.name}`}
                                                 className="

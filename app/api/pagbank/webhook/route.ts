@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 import { createHash, createPublicKey, timingSafeEqual, verify } from "node:crypto";
 import { NextResponse } from "next/server";
 
@@ -65,8 +66,10 @@ export async function POST(request: Request) {
             throw new Error("Identificador PagBank divergente.");
         }
 
+        const charge = snapshot.charges?.[0];
+        const pix = charge?.payment_method?.type === "PIX";
         if (
-            snapshot.charges?.[0]?.payment_method?.type === "CREDIT_CARD" &&
+            (charge?.payment_method?.type === "CREDIT_CARD" || pix) &&
             snapshot.reference_id &&
             /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(snapshot.reference_id)
         ) {
@@ -81,14 +84,25 @@ export async function POST(request: Request) {
                 throw new Error("Não foi possível consultar o pedido local.");
             }
 
+            if (order && pix) {
+                if (!order.payment_id) {
+                    return NextResponse.json({ error: "Referência pendente." }, { status: 503 });
+                }
+                if (order.payment_id !== snapshot.id || snapshot.charges?.length !== 1 ||
+                    charge.amount?.currency !== "BRL" ||
+                    charge.amount.value !== Math.round(Number(order.total) * 100)) {
+                    throw new Error("Dados Pix divergentes.");
+                }
+            }
+
             if (order && (!order.payment_id || order.payment_id === snapshot.id)) {
-                await updateOrderFromPagBank(order.id, snapshot, Number(order.total));
+                await updateOrderFromPagBank(order.id, snapshot, Number(order.total), false);
             }
         }
 
         return NextResponse.json({ received: true });
     } catch {
-        console.error("Não foi possível processar a notificação PagBank.");
+        logger.error("Não foi possível processar a notificação PagBank.");
         return NextResponse.json({ error: "Falha ao processar a notificação." }, { status: 503 });
     }
 }

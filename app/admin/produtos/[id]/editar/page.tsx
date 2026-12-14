@@ -24,7 +24,7 @@ export default async function EditProductPage({
 
     const { data: product, error } = await supabase
         .from("products")
-        .select("*")
+        .select("id, name, slug, artist, price, wholesale_price, wholesale_only, format, year, stock, description, genre, label, catalog_number, country, images, width, height, length, weight, pre_order, is_featured")
         .eq("id", id)
         .single();
 
