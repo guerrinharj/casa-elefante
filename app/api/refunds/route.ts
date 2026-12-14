@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 import { scheduleOrderEmails } from "@/lib/emails/order-notifications";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -202,19 +203,19 @@ export async function POST(request: NextRequest) {
                 await complete(requestId, refunded);
                 return success(amount, refunded);
             }
-            console.warn("[PagBank] Resposta de estorno sem confirmação", { requestId });
+            logger.warn("[PagBank] Resposta de estorno sem confirmação", { requestId });
         } catch (error) {
             if (error instanceof PagBankError) {
                 const code = error.providerCode ? `, código ${error.providerCode}` : "";
                 providerDetail = ` PagBank: HTTP ${error.status}${code}.`;
             }
 
-            console.warn(`[PagBank] Falha na solicitação ou confirmação de estorno ${JSON.stringify({
+            logger.warn("[PagBank] Falha na solicitação ou confirmação de estorno", {
                 requestId,
                 status: error instanceof PagBankError ? error.status : undefined,
                 code: error instanceof PagBankError ? error.providerCode : undefined,
                 errorName: error instanceof Error ? error.name : undefined,
-            })}`);
+            });
 
             if (error instanceof PagBankError && [400, 401, 403, 404, 406, 415, 422].includes(error.status)) {
                 await markFailed();
@@ -233,7 +234,7 @@ export async function POST(request: NextRequest) {
                 return success(amount, refunded);
             }
         } catch (error) {
-            console.warn("[PagBank] Falha ao verificar o estorno", {
+            logger.warn("[PagBank] Falha ao verificar o estorno", {
                 requestId,
                 status: error instanceof PagBankError ? error.status : undefined,
                 code: error instanceof PagBankError ? error.providerCode : undefined,
@@ -243,7 +244,7 @@ export async function POST(request: NextRequest) {
         return failure(409, `${pendingMessage}${providerDetail} Referência: ${requestId}.`, true);
     } catch (error) {
         const providerStatus = error instanceof PagBankError ? ` (HTTP ${error.status})` : "";
-        console.error("[PagBank] Falha ao processar reembolso", { requestId, stage, error });
+        logger.error("[PagBank] Falha ao processar reembolso", { requestId, stage, error });
         return failure(503, `Falha na etapa de ${stage}${providerStatus}. Referência: ${requestId}.`);
     }
 }

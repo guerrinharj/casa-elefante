@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 import "server-only";
 
 import { after } from "next/server";
@@ -152,7 +153,7 @@ export async function dispatchOrderEmails(orderId?: string) {
                 });
                 if (parkError || !parked) throw new Error("Falha ao sinalizar revisão manual.");
                 failed += 1;
-                console.error("[Pedidos] Revisão manual de envio ambíguo", { orderId, event, refundId });
+                logger.error("[Pedidos] Revisão manual de envio ambíguo", { orderId, event, refundId });
                 continue;
             }
 
@@ -194,7 +195,7 @@ export async function dispatchOrderEmails(orderId?: string) {
             if (updateError || !marked) throw new Error("Falha ao registrar envio.");
         } catch (error) {
             failed += 1;
-            console.error("[Pedidos] E-mail pendente para nova tentativa", {
+            logger.error("[Pedidos] E-mail pendente para nova tentativa", {
                 orderId,
                 event,
                 refundId,
@@ -211,7 +212,7 @@ export function scheduleOrderEmails(orderId: string) {
         try {
             await dispatchOrderEmails(orderId);
         } catch (error) {
-            console.error("[Pedidos] Falha ao processar fila de e-mails", {
+            logger.error("[Pedidos] Falha ao processar fila de e-mails", {
                 orderId,
                 reason: error instanceof Error ? error.message : undefined,
             });

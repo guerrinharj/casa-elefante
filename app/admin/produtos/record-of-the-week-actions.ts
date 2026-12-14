@@ -1,5 +1,7 @@
 "use server";
+import { logger } from "@/lib/logger";
 
+import { expireCatalog } from "@/lib/public-store";
 import {
     revalidatePath,
 } from "next/cache";
@@ -67,7 +69,7 @@ export async function searchRecordProducts(
         .limit(20);
 
     if (error) {
-        console.error(
+        logger.error(
             "Erro ao pesquisar candidatos a Disco da Semana:",
             error,
         );
@@ -210,7 +212,7 @@ export async function saveRecordOfTheWeek(
      */
 
     if (error?.code === "PGRST202") {
-        console.error(
+        logger.error(
             "RPC do Disco da Semana indisponível no Supabase:",
             error,
         );
@@ -223,7 +225,7 @@ export async function saveRecordOfTheWeek(
      */
 
     if (error?.code === "42501") {
-        console.error(
+        logger.error(
             "Erro de permissão ao atualizar Disco da Semana:",
             error,
         );
@@ -236,7 +238,7 @@ export async function saveRecordOfTheWeek(
      */
 
     if (error) {
-        console.error(
+        logger.error(
             "Erro ao atualizar Disco da Semana:",
             error,
         );
@@ -249,6 +251,7 @@ export async function saveRecordOfTheWeek(
      */
 
     revalidatePath("/admin/produtos");
+    expireCatalog();
     revalidatePath("/");
 
     /*

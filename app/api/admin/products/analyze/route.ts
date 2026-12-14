@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 import { GoogleGenAI } from "@google/genai";
 import { NextResponse } from "next/server";
 
@@ -326,7 +327,7 @@ ${PRODUCT_FORMATS.join("\n")}
                     output,
                 );
         } catch {
-            console.error(
+            logger.error(
                 "JSON inválido retornado pelo Gemini:",
                 output,
             );
@@ -353,7 +354,7 @@ ${PRODUCT_FORMATS.join("\n")}
             product,
         );
     } catch (error) {
-        console.error(
+        logger.error(
             "Erro Gemini:",
             error,
         );

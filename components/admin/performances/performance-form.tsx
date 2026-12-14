@@ -1,5 +1,8 @@
 
 "use client";
+import { logger } from "@/lib/logger";
+
+import { invalidateStore } from "@/app/admin/cache-actions";
 
 import {
     type FormEvent,
@@ -321,6 +324,7 @@ export function PerformanceForm() {
                 throw insertError;
             }
 
+            await invalidateStore("performances").catch(() => logger.warn("Falha ao invalidar cache."));
             router.push(
                 "/admin/performances",
             );
@@ -329,7 +333,7 @@ export function PerformanceForm() {
         } catch (
             submitError
         ) {
-            console.error(
+            logger.error(
                 "Create performance error:",
                 submitError,
             );

@@ -41,42 +41,43 @@ import {
 import { CookieConsentProvider } from "@/components/layout/cookie-consent";
 
 const grotesque = localFont({
-    src: "./fonts/Grotesque.ttf",
+    src: "./fonts/Grotesque.woff2",
     variable: "--font-grotesque",
     display: "swap",
 });
 
 const gillSans = localFont({
-    src: "./fonts/GillSans.otf",
+    src: "./fonts/GillSans.woff2",
     variable: "--font-gill-sans",
     display: "swap",
 });
 
 const questrial = localFont({
-    src: "./fonts/Questrial-Regular.ttf",
+    src: "./fonts/Questrial-Regular.woff2",
     variable: "--font-questrial",
     display: "swap",
 });
 
 const anton = localFont({
-    src: "./fonts/Anton-Regular.ttf",
+    src: "./fonts/Anton-Regular.woff2",
     variable: "--font-anton",
     display: "swap",
 });
 
 const windsor = localFont({
-    src: "./fonts/WindsorProX.ttf",
+    src: "./fonts/WindsorProX.woff2",
     variable: "--font-windsor",
     display: "swap",
 });
 
 const october = localFont({
-    src: "./fonts/OctoberCompressedDevanagari.ttf",
+    src: "./fonts/OctoberCompressedDevanagari.woff2",
     variable: "--font-october",
     display: "swap",
 });
 
 export const metadata: Metadata = {
+    metadataBase: new URL("https://www.casaelefante.com.br"),
     title: "Casa Elefante",
     description: "Loja de discos, música e Toda Terça Tem.",
 };

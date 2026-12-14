@@ -1,5 +1,8 @@
 
 "use client";
+import { logger } from "@/lib/logger";
+
+import { invalidateStore } from "@/app/admin/cache-actions";
 
 import {
     useEffect,
@@ -68,6 +71,7 @@ export function AdminInfiniteProductList({
     const productsRef =
         useRef(initialProducts);
 
+    const requestRef = useRef<AbortController | null>(null);
     const searchRef = useRef(search);
 
     useEffect(() => {
@@ -96,6 +100,7 @@ export function AdminInfiniteProductList({
         setHasMore(
             newHasMore,
         );
+        return () => requestRef.current?.abort();
     }, [
         initialProducts,
         search,
@@ -109,6 +114,8 @@ export function AdminInfiniteProductList({
             return;
         }
 
+        const controller = new AbortController();
+        requestRef.current = controller;
         loadingRef.current = true;
         setLoading(true);
 
@@ -137,6 +144,7 @@ export function AdminInfiniteProductList({
                     `/api/admin/products?${params.toString()}`,
                     {
                         cache: "no-store",
+                        signal: controller.signal,
                     },
                 );
 
@@ -149,6 +157,7 @@ export function AdminInfiniteProductList({
             const nextProducts:
                 Product[] =
                     await response.json();
+            if (controller.signal.aborted) return;
 
             if (
                 nextProducts.length === 0
@@ -213,7 +222,8 @@ export function AdminInfiniteProductList({
                 newHasMore,
             );
         } catch (error) {
-            console.error(
+            if (controller.signal.aborted) return;
+            logger.error(
                 "Erro ao carregar mais produtos:",
                 error,
             );
@@ -223,10 +233,10 @@ export function AdminInfiniteProductList({
 
             setHasMore(false);
         } finally {
-            loadingRef.current =
-                false;
-
-            setLoading(false);
+            if (!controller.signal.aborted) {
+                loadingRef.current = false;
+                setLoading(false);
+            }
         }
     }
 
@@ -262,6 +272,7 @@ export function AdminInfiniteProductList({
                 throw error;
             }
 
+            await invalidateStore("catalog").catch(() => logger.warn("Falha ao invalidar cache."));
             const updatedProducts =
                 productsRef.current.filter(
                     (item) =>
@@ -276,7 +287,7 @@ export function AdminInfiniteProductList({
                 updatedProducts,
             );
         } catch (error) {
-            console.error(
+            logger.error(
                 "Erro ao excluir produto:",
                 error,
             );

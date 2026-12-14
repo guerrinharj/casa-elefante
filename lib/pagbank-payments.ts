@@ -1,3 +1,4 @@
+import { expireCatalog } from "@/lib/public-store";
 import "server-only";
 
 import { createHash } from "node:crypto";
@@ -54,7 +55,7 @@ export async function findPaymentAttempt(
     const { data, error } =
         await createAdminClient()
             .from("pagbank_payments")
-            .select("*")
+            .select("order_id, attempt_hash, method, state, provider_id, payload, pix, created_at")
             .eq(
                 "attempt_hash",
                 hashPaymentAttempt(secret),
@@ -91,7 +92,7 @@ export async function syncPagBankOrder(
     error,
   } = await db
     .from("pagbank_payments")
-    .select("*")
+    .select("order_id, method, provider_id")
     .eq(
       "order_id",
       snapshot.reference_id,
@@ -210,6 +211,7 @@ export async function syncPagBankOrder(
   }
 
   if (state === "paid") {
+    expireCatalog();
     scheduleOrderEmails(payment.order_id);
   }
 }
@@ -224,7 +226,7 @@ export async function paymentView(
     error,
   } = await db
     .from("pagbank_payments")
-    .select("*")
+    .select("state, method, pix")
     .eq("order_id", row.order_id)
     .single();
 

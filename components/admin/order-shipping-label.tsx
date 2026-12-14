@@ -78,6 +78,10 @@ export function OrderShippingLabel({ orderId, disabled, defaultOpen = false }: {
         let remaining = 8;
 
         const poll = async () => {
+            if (document.hidden) {
+                document.addEventListener("visibilitychange", poll, { once: true, signal: controller.signal });
+                return;
+            }
             try {
                 const next = await refresh(controller.signal);
                 if (!controller.signal.aborted && --remaining > 0 && (next.awaitingPurchase || next.awaitingGeneration)) {

@@ -1,46 +1,25 @@
+import { logger } from "@/lib/logger";
 
 import Link from "next/link";
 import { InfiniteProductList } from "@/components/products/infinite-product-list";
 import { getUserAccess } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
-const PRODUCTS_PER_PAGE = 24;
-
-type Filters = {
-    genre?: string;
-    format?: string;
-    year?: string;
-    artist?: string;
-    label?: string;
-    search?: string;
-    condition?: string;
-    availability?: string;
-    pre_order?: string;
-    country?: string;
-};
+import { catalogQuery, values, type Filters } from "@/lib/catalog";
+import { publicStore } from "@/lib/public-store";
 
 type ProductsSectionProps = {
     searchParams: Promise<Filters>;
 };
 
-function values(value?: string) {
-    return [
-        ...new Set(
-            (value ?? "")
-                .split(",")
-                .map((item) => item.trim())
-                .filter(Boolean),
-        ),
-    ];
-}
-
 export async function ProductsSection({
     searchParams,
 }: ProductsSectionProps) {
     const filters = await searchParams;
-    const supabase = await createClient();
+
 
     const {
+        isLoggedIn,
         isWholesale,
         isAdmin,
         wholesaleStatus,
@@ -51,115 +30,19 @@ export async function ProductsSection({
         isWholesale ||
         wholesaleStatus === "pending";
 
-    let query = supabase
-        .from("products")
-        .select(
-            `
-                id,
-                name,
-                slug,
-                artist,
-                price,
-                year,
-                format,
-                images,
-                stock,
-                condition,
-                pre_order,
-                wholesale_only
-            `,
-            {
-                count: "exact",
-            },
-        )
-        .gt("stock", 0)
-        .order("created_at", {
-            ascending: false,
-        });
-
-    if (!canSeeWholesaleOnly) {
-        query = query.eq("wholesale_only", false);
-    }
-
-    for (const key of [
-        "genre",
-        "format",
-        "condition",
-        "country",
-    ] as const) {
-        const selected = values(filters[key]);
-
-        if (selected.length) {
-            query = query.in(key, selected);
-        }
-    }
-
-    const selectedYears = values(filters.year)
-        .map(Number)
-        .filter(
-            (year) =>
-                Number.isInteger(year) &&
-                year > 0,
-        );
-
-    if (selectedYears.length) {
-        query = query.in("year", selectedYears);
-    }
-
-    if (filters.artist) {
-        query = query.ilike(
-            "artist",
-            `%${filters.artist}%`,
-        );
-    }
-
-    if (filters.label) {
-        query = query.ilike(
-            "label",
-            `%${filters.label}%`,
-        );
-    }
-
-    const selectedAvailability = values(
-        filters.pre_order,
-    ).filter(
-        (value) =>
-            value === "true" ||
-            value === "false",
+    const hasActiveFilters = Object.values(filters).some(Boolean);
+    const supabase = !isLoggedIn && !hasActiveFilters
+        ? publicStore("catalog", 300)
+        : await createClient();
+    const selectedAvailability = values(filters.pre_order).filter(
+        value => value === "true" || value === "false",
     );
-
-    if (selectedAvailability.length === 1) {
-        query = query.eq(
-            "pre_order",
-            selectedAvailability[0] === "true",
-        );
-    } else if (selectedAvailability.length === 0) {
-        if (filters.availability === "pre_order") {
-            query = query.eq("pre_order", true);
-        }
-
-        if (filters.availability === "ready") {
-            query = query.eq("pre_order", false);
-        }
-    }
-
-    if (filters.search) {
-        query = query.or(
-            `name.ilike.%${filters.search}%,artist.ilike.%${filters.search}%`,
-        );
-    }
-
-    const {
-        data: products,
-        error,
-        count,
-    } = await query.range(
-        0,
-        PRODUCTS_PER_PAGE - 1,
+    const { data: products, error, count } = await catalogQuery(
+        supabase, filters, canSeeWholesaleOnly, 0, hasActiveFilters,
     );
 
     if (error) {
-        console.error(
+        logger.error(
             "Erro ao carregar produtos:",
             error,
         );
@@ -194,10 +77,6 @@ export async function ProductsSection({
     const title = [
         ...new Set(titleFilters),
     ].join(" / ");
-
-    const hasActiveFilters = Object.values(
-        filters,
-    ).some((value) => Boolean(value));
 
     const productCount =
         count ?? products.length;
@@ -237,7 +116,7 @@ export async function ProductsSection({
                 </p>
             ) : (
                 <InfiniteProductList
-                    initialProducts={products}
+                    initialProducts={products.map(row => ({ ...row, images: row.images?.slice(0, 1) }))}
                     filters={filters}
                     isWholesale={isWholesale || isAdmin}
                     wholesaleStatus={wholesaleStatus}

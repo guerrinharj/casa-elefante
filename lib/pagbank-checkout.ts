@@ -1,3 +1,5 @@
+import { logger } from "@/lib/logger";
+import { expireCatalog } from "@/lib/public-store";
 import "server-only";
 
 import { after } from "next/server";
@@ -32,6 +34,7 @@ export type CheckoutPagBankOrder = {
         }[];
     }[];
     qr_codes?: {
+        expiration_date?: string;
         text?: string;
         links?: {
             rel?: string;
@@ -92,7 +95,7 @@ function getPixDetails(
             imageUrl,
             expiresAt:
                 charge?.payment_method?.pix
-                    ?.expiration_date ?? undefined,
+                    ?.expiration_date ?? pagBankOrder.qr_codes?.[0]?.expiration_date,
         }
         : undefined;
 }
@@ -145,7 +148,7 @@ async function finalizePaidOrder(
         .maybeSingle();
 
     if (orderError) {
-        console.error(
+        logger.error(
             "Erro ao verificar pedido pago:",
             orderError,
         );
@@ -166,7 +169,7 @@ async function finalizePaidOrder(
         .eq("order_id", orderId);
 
     if (itemsError || !items) {
-        console.error(
+        logger.error(
             "Erro ao carregar itens do pedido pago:",
             itemsError,
         );
@@ -191,7 +194,7 @@ async function finalizePaidOrder(
             .in("id", productIds);
 
         if (productsError) {
-            console.error(
+            logger.error(
                 "Erro ao carregar estoque:",
                 productsError,
             );
@@ -222,7 +225,7 @@ async function finalizePaidOrder(
                     .eq("id", item.product_id);
 
             if (stockError) {
-                console.error(
+                logger.error(
                     "Erro ao atualizar estoque:",
                     stockError,
                 );
@@ -241,7 +244,7 @@ async function finalizePaidOrder(
             .maybeSingle();
 
         if (couponError) {
-            console.error(
+            logger.error(
                 "Erro ao carregar cupom usado:",
                 couponError,
             );
@@ -256,7 +259,7 @@ async function finalizePaidOrder(
                     .eq("id", order.coupon_id);
 
             if (updateCouponError) {
-                console.error(
+                logger.error(
                     "Erro ao atualizar uso do cupom:",
                     updateCouponError,
                 );
@@ -271,6 +274,7 @@ export async function updateOrderFromPagBank(
     internalOrderId: string,
     pagBankOrder: CheckoutPagBankOrder,
     fallbackTotal: number,
+    initialNotification = true,
 ) {
     const supabase = createAdminClient();
 
@@ -326,7 +330,7 @@ export async function updateOrderFromPagBank(
             updatedOrder &&
             !error
         ) {
-            console.log(
+            logger.info(
                 "[PAGBANK] Pagamento confirmado:",
                 internalOrderId,
             );
@@ -337,6 +341,7 @@ export async function updateOrderFromPagBank(
             try {
                 await finalizePaidOrder(internalOrderId);
             } finally {
+                expireCatalog();
                 scheduleOrderEmails(internalOrderId);
             }
 
@@ -344,6 +349,8 @@ export async function updateOrderFromPagBank(
         }
     }
 
-    scheduleOrderEmails(internalOrderId);
+    if (initialNotification || payment.status === "declined" || payment.status === "expired") {
+        scheduleOrderEmails(internalOrderId);
+    }
     return payment;
 }

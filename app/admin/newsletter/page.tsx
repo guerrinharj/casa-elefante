@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 
 import Link from "next/link";
 
@@ -61,14 +62,14 @@ export default async function AdminNewsletterPage() {
     ]);
 
     if (productsResult.error) {
-        console.error(
+        logger.error(
             "Newsletter products error:",
             productsResult.error,
         );
     }
 
     if (performancesResult.error) {
-        console.error(
+        logger.error(
             "Newsletter performances error:",
             performancesResult.error,
         );

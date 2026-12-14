@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 import { NextRequest, NextResponse } from "next/server";
 
 import { getStoreStaff } from "@/lib/auth";
@@ -57,7 +58,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
         : result;
 
     if (error) {
-        console.error("[Pedidos] Falha ao atualizar envio", { orderId: id, code: error.code });
+        logger.error("[Pedidos] Falha ao atualizar envio", { orderId: id, code: error.code });
         return NextResponse.json({ error: "Não foi possível atualizar o envio." }, { status: 500 });
     }
 

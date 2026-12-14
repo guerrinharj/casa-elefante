@@ -1,5 +1,6 @@
 
 "use client";
+import { logger } from "@/lib/logger";
 
 import {
     type FormEvent,
@@ -251,7 +252,7 @@ export function EditCouponForm({
             .eq("id", coupon.id);
 
         if (updateError) {
-            console.error(
+            logger.error(
                 "Erro ao atualizar cupom:",
                 updateError,
             );
@@ -296,7 +297,7 @@ export function EditCouponForm({
             .eq("id", coupon.id);
 
         if (deleteError) {
-            console.error(
+            logger.error(
                 "Erro ao excluir cupom:",
                 deleteError,
             );

@@ -1,4 +1,5 @@
 "use server";
+import { logger } from "@/lib/logger";
 
 import type {
     CheckoutPayment,
@@ -133,7 +134,7 @@ export async function createOrder(
     input: CreateOrderInput,
 ): Promise<ActionResult<{ payment: CheckoutPayment }>> {
     try {
-        const notificationUrl = input.paymentMethod === "card"
+        const notificationUrl = input.paymentMethod === "card" || process.env.PAGBANK_WEBHOOK_URL?.trim()
             ? getPagBankWebhookUrl()
             : undefined;
         const attemptId =
@@ -160,7 +161,7 @@ export async function createOrder(
             .maybeSingle();
 
         if (existingOrderError) {
-            console.error(
+            logger.error(
                 "Erro ao verificar tentativa anterior:",
                 existingOrderError,
             );
@@ -174,7 +175,7 @@ export async function createOrder(
 
         if (existingOrder) {
             if (!existingOrder.payment_id) {
-                console.error("[PAGBANK] Pedido bloqueado:", {
+                logger.error("[PAGBANK] Pedido bloqueado:", {
                     attemptId,
                     orderId: existingOrder.id,
                     paymentId: existingOrder.payment_id,
@@ -218,7 +219,7 @@ export async function createOrder(
             authError &&
             authError.name !== "AuthSessionMissingError"
         ) {
-            console.error(
+            logger.error(
                 "Erro ao verificar usuário:",
                 authError,
             );
@@ -241,7 +242,7 @@ const userId = user?.id ?? null;
                 .maybeSingle();
 
             if (wholesaleError) {
-                console.error(
+                logger.error(
                     "Erro ao verificar atacadista:",
                     wholesaleError,
                 );
@@ -393,7 +394,7 @@ const userId = user?.id ?? null;
             .in("id", productIds);
 
         if (productsError) {
-            console.error(
+            logger.error(
                 "Erro ao carregar produtos:",
                 productsError,
             );
@@ -499,7 +500,6 @@ const userId = user?.id ?? null;
         let couponId: string | null = null;
         let appliedCouponCode: string | null = null;
         let discountAmount = 0;
-        let couponUsageCount: number | null = null;
 
         if (couponCode) {
             const {
@@ -524,7 +524,7 @@ const userId = user?.id ?? null;
                 .maybeSingle();
 
             if (couponError) {
-                console.error(
+                logger.error(
                     "Erro ao validar cupom:",
                     couponError,
                 );
@@ -645,7 +645,6 @@ const userId = user?.id ?? null;
 
             couponId = coupon.id;
             appliedCouponCode = coupon.code;
-            couponUsageCount = usageCount;
         }
 
         const shipping = Number(input.shipping.price);
@@ -738,7 +737,7 @@ const userId = user?.id ?? null;
             .single();
 
         if (orderError || !order) {
-            console.error(
+            logger.error(
                 "Erro ao criar pedido:",
                 orderError,
             );
@@ -762,7 +761,7 @@ const userId = user?.id ?? null;
             );
 
         if (itemsError) {
-            console.error(
+            logger.error(
                 "Erro ao criar itens do pedido:",
                 itemsError,
             );
@@ -783,7 +782,7 @@ const userId = user?.id ?? null;
             const { error } = await supabase.from("order_shipping_requests")
                 .insert({ order_id: order.id, ...shipmentRequest });
             if (error) {
-                console.error("Falha ao salvar os dados de envio.", { code: error.code });
+                logger.error("Falha ao salvar os dados de envio.", { code: error.code });
                 await supabase.from("order_items").delete().eq("order_id", order.id);
                 await supabase.from("orders").delete().eq("id", order.id);
                 return { success: false, error: "Não foi possível salvar os dados de entrega." };
@@ -904,7 +903,7 @@ const userId = user?.id ?? null;
                 .eq("id", order.id);
 
         if (providerUpdateError) {
-            console.error(
+            logger.error(
                 "Erro ao salvar o ID do pedido PagBank:",
                 providerUpdateError,
             );
@@ -926,7 +925,7 @@ const userId = user?.id ?? null;
             payment,
         };
     } catch (error) {
-        console.error(
+        logger.error(
             "Erro ao criar pedido ou pagamento:",
             error,
         );
@@ -958,7 +957,7 @@ export async function checkPayment(
             .maybeSingle();
 
         if (orderError) {
-            console.error(
+            logger.error(
                 "Erro ao localizar pedido:",
                 orderError,
             );
@@ -990,6 +989,7 @@ export async function checkPayment(
                 order.id,
                 pagBankOrder,
                 Number(order.total),
+                false,
             );
 
         return {
@@ -997,7 +997,7 @@ export async function checkPayment(
             payment,
         };
     } catch (error) {
-        console.error(
+        logger.error(
             "Erro ao consultar pagamento:",
             error,
         );

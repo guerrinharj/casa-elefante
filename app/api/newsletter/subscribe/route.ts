@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 import {
     NextResponse,
 } from "next/server";
@@ -12,7 +13,7 @@ export async function POST(
             process.env.RESEND_NEWSLETTER_SEGMENT_ID;
 
         if (!segmentId) {
-            console.error(
+            logger.error(
                 "RESEND_NEWSLETTER_SEGMENT_ID não configurado.",
             );
 
@@ -78,7 +79,7 @@ export async function POST(
             });
 
         if (error) {
-            console.error(
+            logger.error(
                 "Resend contact error:",
                 error,
             );
@@ -99,7 +100,7 @@ export async function POST(
             contactId: data?.id,
         });
     } catch (error) {
-        console.error(
+        logger.error(
             "Newsletter subscribe error:",
             error,
         );

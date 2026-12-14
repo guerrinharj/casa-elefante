@@ -1,5 +1,6 @@
 
 "use client";
+import { logger } from "@/lib/logger";
 
 import Link from "next/link";
 
@@ -109,7 +110,7 @@ export default function AdminShippedOrdersPage() {
                         ORDERS_PER_PAGE,
             );
         } catch (error) {
-            console.error(
+            logger.error(
                 "Erro ao carregar pedidos enviados:",
                 error,
             );

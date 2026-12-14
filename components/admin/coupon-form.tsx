@@ -1,5 +1,6 @@
 
 "use client";
+import { logger } from "@/lib/logger";
 
 import {
     type FormEvent,
@@ -175,7 +176,7 @@ export function CouponForm() {
             });
 
         if (insertError) {
-            console.error(
+            logger.error(
                 "Erro ao criar cupom:",
                 insertError,
             );

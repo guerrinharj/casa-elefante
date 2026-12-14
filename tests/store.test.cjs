@@ -1,0 +1,163 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
+const test = require("node:test")
+const assert = require("node:assert/strict")
+const { readFileSync } = require("node:fs")
+const { createHash } = require("node:crypto")
+const ts = require("typescript")
+const { NextResponse } = require("next/server")
+
+// Fail closed. Only explicitly supplied in-memory dependencies are available.
+function load(file, mocks = {}, globals = {}) {
+    const { outputText } = ts.transpileModule(readFileSync(file, "utf8"), {
+        compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    })
+    const result = {}
+    const imports = {
+        "server-only": {},
+        "next/server": { NextResponse },
+        "@/lib/logger": { logger: { error() {}, info() {}, warn() {} } },
+        ...mocks,
+    }
+    new Function("exports", "require", ...Object.keys(globals), outputText)(
+        result, name => {
+            assert.ok(Object.hasOwn(imports, name), name)
+            return imports[name]
+        }, ...Object.values(globals),
+    )
+    return result
+}
+
+test("paginação e filtros combinados, sem preço de atacado nem contagem na segunda página", async () => {
+    const { catalogQuery } = load("lib/catalog.ts")
+    const { createClient } = require("@supabase/supabase-js")
+    const db = createClient("https://fixture.invalid", "fixture", {
+        global: { fetch: async (url, init) => {
+            const q = new URL(url).searchParams
+            assert.equal(q.get("genre"), "in.(Jazz,Rock)")
+            assert.equal(q.get("year"), "in.(1999,2000)")
+            assert.equal(q.get("order"), "created_at.desc,id.desc")
+            assert.equal(q.get("offset"), "24")
+            assert.equal(q.get("limit"), "24")
+            assert.equal(q.get("wholesale_only"), "eq.false")
+            assert.ok(!q.get("select").includes("wholesale_price"))
+            assert.ok(!new Headers(init.headers).get("prefer")?.includes("count=exact"))
+            return Response.json([])
+        } },
+    })
+    const result = await catalogQuery(db, { genre: "Jazz,Rock", year: "1999,2000" }, false, 1, false)
+    assert.equal(result.error, null)
+})
+
+test("polling limitado, aba oculta, retorno, erro, estado terminal e desmontagem", async () => {
+    const document = new EventTarget()
+    let now = 0, calls = 0, timer, expired = 0
+    const { startPaymentPoll } = load("lib/payment-poll.ts", {}, {
+        document, Date: { now: () => now },
+        setTimeout(fn, delay) { timer = { fn, delay } },
+        clearTimeout() { timer = null },
+    })
+    async function tick() {
+        const { fn, delay } = timer
+        timer = null
+        now += delay
+        await fn()
+    }
+    const stop = startPaymentPoll(async () => {
+        if (++calls === 1) throw Error("offline")
+        return calls === 2
+    }, () => expired++)
+    await tick()
+    assert.equal(timer.delay, 6000)
+    document.hidden = true
+    document.dispatchEvent(new Event("visibilitychange"))
+    assert.equal(timer, null)
+    document.hidden = false
+    document.dispatchEvent(new Event("visibilitychange"))
+    await tick()
+    assert.equal(timer, null)
+    stop()
+    calls = 0
+    startPaymentPoll(async () => { calls++; return false }, () => expired++)
+    while (timer && calls < 100) await tick()
+    assert.equal(expired, 1)
+    assert.equal(calls, 33)
+    startPaymentPoll(async () => false, () => expired++)()
+    assert.equal(timer, null)
+})
+
+test("alteração administrativa e expiração seletiva após RPC simulada", async () => {
+    const tags = [], changes = []
+    const cache = { revalidatePath() {}, revalidateTag(tag, opts) { tags.push([tag,opts.expire]) } }
+    const store = load("lib/public-store.ts", { "next/cache": cache, "@supabase/supabase-js": {} })
+    const mocks = {
+        "next/cache": cache, "@/lib/public-store": store,
+        "@/lib/auth": { requireProductManager() {}, getStoreStaff: () => ({ profile: null }) },
+        "@/lib/supabase/server": {},
+        "@/lib/supabase/admin": { createAdminClient: () => ({
+            rpc(name, input) { changes.push([name,input.p_product_id]); return { error: null } },
+        }) },
+    }
+    const { invalidateStore } = load("app/admin/cache-actions.ts", mocks)
+    await invalidateStore("catalog")
+    assert.deepEqual(tags, [])
+    const { saveRecordOfTheWeek } = load("app/admin/produtos/record-of-the-week-actions.ts", mocks)
+    const data = new FormData()
+    data.set("operation","save")
+    data.set("productId","1")
+    data.set("comment","Teste")
+    await saveRecordOfTheWeek("",data)
+    assert.deepEqual(changes,[["set_record_of_the_week","1"]])
+    assert.deepEqual(tags,[["catalog",0]])
+})
+
+test("webhook Pix e cartão simulados recusam assinatura ou valor inválidos e finalizam uma única vez", async () => {
+    const id = "00000000-0000-4000-8000-000000000001"
+    const order = { id, payment_id: "ORDE_1", total: 50 }
+    let pending = true, emails = 0, invalidations = 0
+    const db = { from(table) {
+        let update = false
+        return {
+            select() { return this }, eq() { return this }, or() { return this },
+            update() { update = true; return this },
+            maybeSingle() {
+                assert.equal(table,"orders")
+                if (!update) return { data: order }
+                const data = pending ? order : null
+                pending = false
+                return { data }
+            },
+            then(resolve) { assert.equal(table,"order_items"); resolve({ data: [] }) },
+        }
+    } }
+    const charge = { status: "PAID", amount: { value: 4999, currency: "BRL" }, payment_method: { type: "PIX" } }
+    const snapshot = { id: order.payment_id, reference_id: id, charges: [charge] }
+    const mocks = {
+        "node:crypto": require("node:crypto"),
+        "@/lib/supabase/admin": { createAdminClient: () => db },
+        "@/lib/pagbank": { getPagBankConfig: () => ({ token: "fixture" }), getPagBankOrder: () => snapshot },
+        "@/lib/public-store": { expireCatalog() { invalidations++ } },
+        "@/lib/emails/order-notifications": { scheduleOrderEmails() { emails++ } },
+        "@/lib/shipping/melhor-envio-shipment": { isAutomaticShipmentEnabled: () => false },
+    }
+    mocks["@/lib/pagbank-checkout"] = load("lib/pagbank-checkout.ts", mocks)
+    const { POST } = load("app/api/pagbank/webhook/route.ts",mocks)
+    const body = JSON.stringify({ id: order.payment_id })
+    const signature = createHash("sha256").update("fixture-"+body).digest("hex")
+    const notify = (value = signature) => POST(new Request("https://fixture.invalid", {
+        method: "POST", body, headers: { "x-authenticity-token": value },
+    }))
+    assert.equal((await notify("invalid")).status,401)
+    for (const type of ["PIX","CREDIT_CARD"]) {
+        pending = true
+        emails = invalidations = 0
+        charge.payment_method.type = type
+        charge.amount.value = 4999
+        assert.equal((await notify()).status,503)
+        assert.ok(pending)
+        charge.amount.value = 5000
+        assert.equal((await notify()).status,200)
+        assert.equal((await notify()).status,200)
+        assert.equal(emails,1)
+        assert.equal(invalidations,1)
+    }
+})

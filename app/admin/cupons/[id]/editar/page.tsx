@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 import Link from "next/link";
 import { requireStoreStaff } from "@/lib/auth";
 
@@ -51,7 +52,7 @@ export default async function EditCouponPage({
         .single();
 
     if (error || !coupon) {
-        console.error(
+        logger.error(
             "Erro ao carregar cupom:",
             error,
         );

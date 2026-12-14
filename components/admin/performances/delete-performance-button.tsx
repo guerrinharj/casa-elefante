@@ -1,4 +1,7 @@
 "use client";
+import { logger } from "@/lib/logger";
+
+import { invalidateStore } from "@/app/admin/cache-actions";
 
 import {
     useState,
@@ -118,18 +121,19 @@ export function DeletePerformanceButton({
                 if (
                     storageError
                 ) {
-                    console.error(
+                    logger.error(
                         "Delete audio error:",
                         storageError,
                     );
                 }
             }
 
+            await invalidateStore("performances").catch(() => logger.warn("Falha ao invalidar cache."));
             router.refresh();
         } catch (
             error
         ) {
-            console.error(
+            logger.error(
                 "Delete performance error:",
                 error,
             );

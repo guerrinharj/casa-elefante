@@ -1,3 +1,4 @@
+import { cache } from "react";
 import {
     redirect,
 } from "next/navigation";
@@ -79,7 +80,7 @@ export async function requireStoreStaff() {
 
 export const requireProductManager = requireStoreStaff;
 
-export async function getUserAccess() {
+export const getUserAccess = cache(async function getUserAccess() {
     const supabase =
         await createClient();
 
@@ -166,4 +167,4 @@ export async function getUserAccess() {
             isAdmin ||
             isWholesale,
     };
-}
+});

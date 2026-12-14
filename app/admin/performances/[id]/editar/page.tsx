@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 
 import Link from "next/link";
 
@@ -56,7 +57,7 @@ export default async function EditPerformancePage({
         error ||
         !performance
     ) {
-        console.error(
+        logger.error(
             "Edit performance error:",
             error,
         );

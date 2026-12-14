@@ -1,5 +1,8 @@
 
 "use client";
+import { logger } from "@/lib/logger";
+
+import { invalidateStore } from "@/app/admin/cache-actions";
 
 import {
     type FormEvent,
@@ -375,7 +378,7 @@ export function EditPerformanceForm({
                 ]);
 
         if (removeError) {
-            console.error(
+            logger.error(
                 "Remove storage file error:",
                 removeError,
             );
@@ -513,6 +516,7 @@ export function EditPerformanceForm({
                 );
             }
 
+            await invalidateStore("performances").catch(() => logger.warn("Falha ao invalidar cache."));
             router.push(
                 "/admin/performances",
             );
@@ -521,7 +525,7 @@ export function EditPerformanceForm({
         } catch (
             submitError
         ) {
-            console.error(
+            logger.error(
                 "Update performance error:",
                 submitError,
             );
@@ -589,6 +593,7 @@ export function EditPerformanceForm({
                 ),
             ]);
 
+            await invalidateStore("performances").catch(() => logger.warn("Falha ao invalidar cache."));
             router.push(
                 "/admin/performances",
             );
@@ -597,7 +602,7 @@ export function EditPerformanceForm({
         } catch (
             deleteError
         ) {
-            console.error(
+            logger.error(
                 "Delete performance error:",
                 deleteError,
             );

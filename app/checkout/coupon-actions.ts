@@ -1,4 +1,5 @@
 "use server";
+import { logger } from "@/lib/logger";
 
 import {
     createAdminClient,
@@ -79,7 +80,7 @@ export async function validateCoupon({
         .maybeSingle();
 
     if (error) {
-        console.error(
+        logger.error(
             "Erro ao buscar cupom:",
             error,
         );
@@ -208,7 +209,7 @@ export async function validateCoupon({
             .maybeSingle();
 
         if (wholesaleError) {
-            console.error(
+            logger.error(
                 "Erro ao validar atacadista:",
                 wholesaleError,
             );

@@ -1,10 +1,11 @@
 
 "use client";
+import { logger } from "@/lib/logger";
 
 import Link from "next/link";
 
 import {
-    useEffect,
+    useEffect, useCallback,
     useRef,
     useState,
 } from "react";
@@ -36,22 +37,20 @@ export default function AdminOrdersPage() {
             null,
         );
 
-    async function loadOrders(
+    const request = useRef<AbortController | null>(null);
+    const loadOrders = useCallback(async (
         pageToLoad: number,
-    ) {
-        if (
-            loading &&
-            pageToLoad !== 0
-        ) {
-            return;
-        }
-
+    ) => {
+        if (request.current) return;
+        const controller = new AbortController();
+        request.current = controller;
         setLoading(true);
 
         try {
             const response =
                 await fetch(
                     `/api/admin/orders?page=${pageToLoad}`,
+                    { signal: controller.signal },
                 );
 
             if (!response.ok) {
@@ -104,14 +103,19 @@ export default function AdminOrdersPage() {
                     ORDERS_PER_PAGE,
             );
         } catch (error) {
-            console.error(
+            if (controller.signal.aborted) return;
+            setHasMore(false);
+            logger.error(
                 "Erro ao carregar pedidos:",
                 error,
             );
         } finally {
-            setLoading(false);
+            if (request.current === controller) {
+                request.current = null;
+                setLoading(false);
+            }
         }
-    }
+    }, []);
 
     function handleShippedChange(
         orderId: string,
@@ -123,8 +127,12 @@ export default function AdminOrdersPage() {
     }
 
     useEffect(() => {
-        loadOrders(0);
-    }, []);
+        void loadOrders(0);
+        return () => {
+            request.current?.abort();
+            request.current = null;
+        };
+    }, [loadOrders]);
 
     useEffect(() => {
         const loader =
@@ -172,6 +180,7 @@ export default function AdminOrdersPage() {
         page,
         loading,
         hasMore,
+        loadOrders,
     ]);
 
     return (

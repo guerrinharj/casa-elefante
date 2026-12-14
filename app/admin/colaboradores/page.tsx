@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 
 import Link from "next/link";
 
@@ -53,7 +54,7 @@ export default async function AdminCollaboratorsPage() {
         );
 
     if (error) {
-        console.error(
+        logger.error(
             "Erro ao carregar colaboradores:",
             error,
         );
@@ -82,7 +83,7 @@ export default async function AdminCollaboratorsPage() {
             );
 
         if (!result.success) {
-            console.error(
+            logger.error(
                 "Erro ao reenviar convite:",
                 result.error,
             );
@@ -116,7 +117,7 @@ export default async function AdminCollaboratorsPage() {
             );
 
         if (!result.success) {
-            console.error(
+            logger.error(
                 "Erro ao remover colaborador:",
                 result.error,
             );

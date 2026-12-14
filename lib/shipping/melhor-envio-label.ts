@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 import "server-only";
 
 import { getFocusNfeEnvironment } from "@/lib/nfe/focus";
@@ -136,7 +137,7 @@ export async function readLabel(context: Context, includeWallet: boolean) {
                     const { error } = await db.from("order_shipping_labels")
                         .update({ service_name: serviceName, carrier_name: carrierName })
                         .eq("order_id", id).eq("shipment_id", label.shipment_id);
-                    if (error) console.error("[Melhor Envio] Modalidade não persistida", { code: error.code });
+                    if (error) logger.error("[Melhor Envio] Modalidade não persistida", { code: error.code });
                 }
             }
         } catch {
@@ -262,7 +263,7 @@ export async function operateLabel(context: Context, intent: Intent, expectedCen
             await saveStatus(linked, shipment);
         } catch (error) {
             if (error instanceof LabelError && error.message.startsWith("Compra recusada")) throw error;
-            console.error("[Melhor Envio] Compra em conferência", { orderId: id });
+            logger.error("[Melhor Envio] Compra em conferência", { orderId: id });
             return "Compra em conferência. Atualize o status para retomar sem pagar novamente.";
         }
     }

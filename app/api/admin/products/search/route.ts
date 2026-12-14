@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 import { ApiError, GoogleGenAI } from "@google/genai";
 import { NextResponse } from "next/server";
 
@@ -134,7 +135,7 @@ export async function POST(request: Request) {
         });
     } catch (error) {
         const status = error instanceof ApiError ? error.status : undefined;
-        console.error("Falha na busca de disco com Gemini.", {
+        logger.error("Falha na busca de disco com Gemini.", {
             status,
             type: error instanceof Error ? error.name : typeof error,
         });

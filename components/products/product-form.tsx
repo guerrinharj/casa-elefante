@@ -1,4 +1,7 @@
 "use client";
+import { logger } from "@/lib/logger";
+
+import { invalidateStore } from "@/app/admin/cache-actions";
 import {
     useRef,
     useState,
@@ -393,12 +396,13 @@ export function ProductForm() {
             if (insertError) {
                 throw insertError;
             }
+            await invalidateStore("catalog").catch(() => logger.warn("Falha ao invalidar cache."));
             router.push(
                 "/admin/produtos",
             );
             router.refresh();
         } catch (error) {
-            console.error(
+            logger.error(
                 "Erro ao criar produto:",
                 error,
             );

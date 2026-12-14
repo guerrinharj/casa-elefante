@@ -60,7 +60,7 @@ export async function GET(
 
     const { data, error } = await db
         .from("pagbank_payments")
-        .select("*")
+        .select("order_id, attempt_hash, method, state, provider_id, payload, pix, created_at")
         .in("state", ["prepared", "waiting", "uncertain"])
         .order(
             "updated_at",

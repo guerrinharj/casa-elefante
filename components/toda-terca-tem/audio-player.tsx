@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Pause, Play, Volume2, VolumeX, X } from "lucide-react";
 
-import { useAudioPlayer } from "@/components/toda-terca-tem/audio-player-provider";
+import { useAudioPlayer, useAudioProgress } from "@/components/toda-terca-tem/audio-player-provider";
 
 function formatTime(seconds: number) {
     const total = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
@@ -13,10 +13,10 @@ function formatTime(seconds: number) {
 }
 
 export function AudioPlayer() {
+    const currentTime = useAudioProgress();
     const {
         currentPerformance,
         isPlaying,
-        currentTime,
         duration,
         volume,
         togglePlay,

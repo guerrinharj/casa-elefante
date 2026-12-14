@@ -1,8 +1,9 @@
 
 "use client";
+import { logger } from "@/lib/logger";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { SlidersHorizontal, ChevronLeft } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -43,24 +44,36 @@ type FilterKey =
     | "country"
     | "year";
 
-export function Sidebar({ mobile = false }: SidebarProps) {
-    const searchParams = useSearchParams();
+type Counts = Partial<Record<FilterKey, Record<string, number>>>;
+const ProductsContext = createContext<{ products: SidebarProduct[]; counts?: Counts }>({ products: [] });
+
+export function SidebarProvider({ children, filters }: { children: ReactNode; filters: Record<string, string> }) {
+    const [counts, setCounts] = useState<Counts>();
+    const params = process.env.NEXT_PUBLIC_CATALOG_FACETS === "true"
+        ? JSON.stringify(Object.fromEntries(
+            ["genre", "format", "condition", "pre_order", "year", "country",
+                "availability", "search", "label", "artist"].map(key => [key, filters[key]]),
+        ))
+        : null;
     const [products, setProducts] = useState<SidebarProduct[]>([]);
-    const [expanded, setExpanded] = useState(true);
-
-    const [openSections, setOpenSections] = useState<Record<FilterSection, boolean>>({
-        genre: false,
-        format: false,
-        condition: false,
-        availability: false,
-        country: false,
-        year: false,
-    });
-
     useEffect(() => {
+        const controller = new AbortController();
         const supabase = createClient();
 
         async function loadProducts() {
+            if (params) {
+                const result = await supabase.rpc("catalog_facets", {
+                    p_filters: JSON.parse(params),
+                }).abortSignal(controller.signal);
+                if (controller.signal.aborted) return;
+                if (!result.error && result.data) {
+                    setProducts([]);
+                    setCounts(result.data);
+                    return;
+                }
+                logger.warn("Contagens indisponíveis.", result.error);
+                setCounts(undefined);
+            }
             const { data, error } = await supabase.from("products").select(`
                 name,
                 artist,
@@ -72,10 +85,11 @@ export function Sidebar({ mobile = false }: SidebarProps) {
                 condition,
                 pre_order,
                 country
-            `);
+            `).abortSignal(controller.signal);
+            if (controller.signal.aborted) return;
 
             if (error) {
-                console.error("Sidebar Supabase error:", {
+                logger.error("Sidebar Supabase error:", {
                     message: error.message,
                     details: error.details,
                     hint: error.hint,
@@ -88,7 +102,25 @@ export function Sidebar({ mobile = false }: SidebarProps) {
         }
 
         void loadProducts();
-    }, []);
+        return () => controller.abort();
+    }, [params]);
+
+    return <ProductsContext.Provider value={{ products, counts }}>{children}</ProductsContext.Provider>;
+}
+
+export function Sidebar({ mobile = false }: SidebarProps) {
+    const searchParams = useSearchParams();
+    const { products, counts } = useContext(ProductsContext);
+    const [expanded, setExpanded] = useState(true);
+
+    const [openSections, setOpenSections] = useState<Record<FilterSection, boolean>>({
+        genre: false,
+        format: false,
+        condition: false,
+        availability: false,
+        country: false,
+        year: false,
+    });
 
     function toggleSection(section: FilterSection) {
         setOpenSections((current) => ({
@@ -208,12 +240,12 @@ export function Sidebar({ mobile = false }: SidebarProps) {
         );
     }
 
-    const genreCounts = countValues("genre");
-    const formatCounts = countValues("format");
-    const conditionCounts = countValues("condition");
-    const countryCounts = countValues("country");
+    const genreCounts = counts?.genre ?? countValues("genre");
+    const formatCounts = counts?.format ?? countValues("format");
+    const conditionCounts = counts?.condition ?? countValues("condition");
+    const countryCounts = counts?.country ?? countValues("country");
 
-    const yearCounts = matchingProducts.reduce<Record<string, number>>(
+    const yearCounts = counts?.year ?? matchingProducts.reduce<Record<string, number>>(
         (acc, product) => {
             if (product.year) {
                 const year = String(product.year);
@@ -225,7 +257,7 @@ export function Sidebar({ mobile = false }: SidebarProps) {
         {},
     );
 
-    const years = [
+    const years = counts ? Object.keys(yearCounts).map(Number).sort((a,b) => b-a) : [
         ...new Set(
             products
                 .map((product) => product.year)
@@ -233,7 +265,7 @@ export function Sidebar({ mobile = false }: SidebarProps) {
         ),
     ].sort((a, b) => b - a);
 
-    const conditions = [
+    const conditions = counts ? Object.keys(conditionCounts).sort((a,b) => a.localeCompare(b, "pt-BR")) : [
         ...new Set(
             products
                 .map((product) => product.condition)
@@ -241,7 +273,7 @@ export function Sidebar({ mobile = false }: SidebarProps) {
         ),
     ].sort((a, b) => a.localeCompare(b, "pt-BR"));
 
-    const countries = [
+    const countries = counts ? Object.keys(countryCounts).sort((a,b) => a.localeCompare(b, "pt-BR")) : [
         ...new Set(
             products
                 .map((product) => product.country)
@@ -249,11 +281,11 @@ export function Sidebar({ mobile = false }: SidebarProps) {
         ),
     ].sort((a, b) => a.localeCompare(b, "pt-BR"));
 
-    const preOrderCount = matchingProducts.filter(
+    const preOrderCount = counts?.pre_order?.true ?? matchingProducts.filter(
         (product) => product.pre_order === true,
     ).length;
 
-    const readyCount = matchingProducts.filter(
+    const readyCount = counts?.pre_order?.false ?? matchingProducts.filter(
         (product) => product.pre_order === false,
     ).length;
 
@@ -318,7 +350,7 @@ export function Sidebar({ mobile = false }: SidebarProps) {
 
         return (
             <li key={`${key}-${value}`}>
-                <Link
+                <Link prefetch={false} rel="nofollow"
                     href={filterHref(key, value)}
                     scroll={false}
                     aria-current={selected ? "true" : undefined}

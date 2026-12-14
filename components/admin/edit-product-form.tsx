@@ -1,4 +1,7 @@
 "use client";
+import { logger } from "@/lib/logger";
+
+import { invalidateStore } from "@/app/admin/cache-actions";
 
 import {
     ChangeEvent,
@@ -350,13 +353,14 @@ export function EditProductForm({
                 throw updateError;
             }
 
+            await invalidateStore("catalog").catch(() => logger.warn("Falha ao invalidar cache."));
             router.push(
                 "/admin/produtos",
             );
 
             router.refresh();
         } catch (error) {
-            console.error(error);
+            logger.error("Falha ao editar produto", error);
 
             setError(
                 error instanceof Error
