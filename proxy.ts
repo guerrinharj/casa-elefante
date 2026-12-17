@@ -13,23 +13,20 @@ export async function proxy(request: NextRequest) {
             headers: { "Cache-Control": "private, no-store", Vary: "User-Agent" },
         });
     }
-    if (!pathname.startsWith("/admin") &&
-        !request.cookies.getAll().some(({ name }) => /^sb-.+-auth-token(?:\.\d+)?$/.test(name))) {
+    // Callbacks and scheduled jobs authenticate independently of browser sessions.
+    if ((pathname === "/api/pagbank/webhook" && request.method === "POST") ||
+        (request.method === "GET" && [
+            "/api/orders/email-reconcile",
+            "/api/pagbank/webhook/reconcile",
+        ].includes(pathname))) {
         return NextResponse.next();
     }
+
     return updateSession(request);
 }
 
 export const config = {
     matcher: [
-        "/admin/:path*",
-        {
-            source: "/",
-            has: [{ type: "header", key: "user-agent", value: ".*(?:ClaudeBot|GPTBot|Amazonbot).*" }],
-        },
-        {
-            source: "/((?!_next/static|_next/image|favicon.ico|robots.txt|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico|woff2?|ttf|otf|css|js|mp3|wav|ogg|m4a)$).*)",
-            has: [{ type: "header", key: "cookie" }],
-        },
+        "/((?!_next/static/|_next/image$|_next/webpack-hmr$|favicon[.]ico$|robots[.]txt$|opengraph-image[.]png$|twitter-image[.]png$).*)",
     ],
 };

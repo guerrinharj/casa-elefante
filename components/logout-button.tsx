@@ -1,8 +1,6 @@
 "use client";
 import { logger } from "@/lib/logger";
 
-import { useRouter } from "next/navigation";
-
 import { createClient } from "@/lib/supabase/client";
 
 type LogoutButtonProps = {
@@ -12,8 +10,6 @@ type LogoutButtonProps = {
 export function LogoutButton({
     onLogout,
 }: LogoutButtonProps) {
-    const router = useRouter();
-
     async function handleLogout() {
         const supabase = createClient();
 
@@ -26,8 +22,7 @@ export function LogoutButton({
 
         onLogout?.();
 
-        router.push("/");
-        router.refresh();
+        window.location.replace("/");
     }
 
     return (

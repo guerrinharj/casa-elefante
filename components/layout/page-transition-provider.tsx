@@ -192,6 +192,16 @@ function TransitionCascade({
     );
 }
 
+export function PrelaunchEntrance() {
+    const theme = getTransitionTheme("/");
+    return (
+        <main className="fixed inset-0 overflow-hidden" style={{ backgroundColor: theme.background }}>
+            <h1 className="sr-only">Casa Elefante em breve</h1>
+            <TransitionCascade title={theme.title} color={theme.text} />
+        </main>
+    );
+}
+
 export function PageTransitionProvider({
     children,
 }: {

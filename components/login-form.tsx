@@ -1,15 +1,9 @@
 
 "use client";
 
-import Link from "next/link";
-
 import {
     useState,
 } from "react";
-
-import {
-    useRouter,
-} from "next/navigation";
 
 import {
     cn,
@@ -31,8 +25,6 @@ export function LoginForm({
     );
 
     const [isLoading, setIsLoading] = useState(false);
-
-    const router = useRouter();
 
     const handleLogin = async (
         e: React.FormEvent<HTMLFormElement>,
@@ -76,13 +68,7 @@ export function LoginForm({
                 throw profileError;
             }
 
-            if (profile?.role === "admin") {
-                router.push("/admin");
-            } else {
-                router.push("/");
-            }
-
-            router.refresh();
+            window.location.replace(profile?.role === "admin" ? "/admin" : "/");
         } catch (error: unknown) {
             setError(
                 error instanceof Error
@@ -175,19 +161,6 @@ export function LoginForm({
                             ? "Entrando..."
                             : "Entrar"}
                     </button>
-
-                    <div className="mt-2 border-t border-black/20 pt-6">
-                        <p className="text-center text-sm text-black/70">
-                            Quer comprar no atacado?
-                        </p>
-
-                        <Link
-                            href="/cadastro"
-                            className="mt-4 inline-flex w-full items-center justify-center rounded-xl border border-black bg-white px-4 py-3 text-center text-xl uppercase leading-none text-black shadow-[-5px_5px_0_0_#000] transition-all duration-200 hover:-translate-y-1 hover:shadow-[-5px_9px_0_0_#000]"
-                        >
-                            Cadastre-se como atacadista
-                        </Link>
-                    </div>
                 </div>
             </form>
         </div>

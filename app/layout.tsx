@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import type {
     Metadata,
 } from "next";
@@ -82,11 +83,12 @@ export const metadata: Metadata = {
     description: "Loja de discos, música e Toda Terça Tem.",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
     children,
 }: Readonly<{
     children: React.ReactNode;
 }>) {
+    const prelaunch = (await headers()).has("x-prelaunch");
     return (
         <html
             lang="pt-BR"
@@ -100,30 +102,38 @@ export default function RootLayout({
             `}
         >
             <body>
-                <RouteBackground />
-
-                <ScrollBackground />
-
-                <CartProvider>
-                    <AudioPlayerProvider>
-                        <PageTransitionProvider>
-                            <Suspense fallback={null}>
-                                <Navbar />
-                            </Suspense>
-
-                            <Suspense fallback={null}>
-                                <OrderConfirmedBanner />
-                            </Suspense>
-
-                            <CookieConsentProvider>
-                                <main>
-                                    {children}
-                                </main>
-                            </CookieConsentProvider>
-                        </PageTransitionProvider>
-                    </AudioPlayerProvider>
-                </CartProvider>
+                {prelaunch ? children : <StoreLayout>{children}</StoreLayout>}
             </body>
         </html>
+    );
+}
+
+function StoreLayout({ children }: { children: React.ReactNode }) {
+    return (
+        <>
+            <RouteBackground />
+
+            <ScrollBackground />
+
+            <CartProvider>
+                <AudioPlayerProvider>
+                    <PageTransitionProvider>
+                        <Suspense fallback={null}>
+                            <Navbar />
+                        </Suspense>
+
+                        <Suspense fallback={null}>
+                            <OrderConfirmedBanner />
+                        </Suspense>
+
+                        <CookieConsentProvider>
+                            <main>
+                                {children}
+                            </main>
+                        </CookieConsentProvider>
+                    </PageTransitionProvider>
+                </AudioPlayerProvider>
+            </CartProvider>
+        </>
     );
 }

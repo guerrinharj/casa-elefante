@@ -6,16 +6,40 @@ import {
 
 import { hasEnvVars } from "../utils";
 
+function guestResponse(request: NextRequest) {
+    const { pathname } = request.nextUrl;
+    const headers = { "Cache-Control": "private, no-store" };
+    if (pathname.startsWith("/api/") || !["GET", "HEAD"].includes(request.method)) {
+        return new NextResponse(null, { status: 401, headers });
+    }
+
+    if (pathname === "/em-breve") {
+        return NextResponse.next({ request, headers });
+    }
+
+    const url = request.nextUrl.clone();
+    url.pathname = "/em-breve";
+    url.search = "";
+    return NextResponse.rewrite(url, { request, headers });
+}
+
 export async function updateSession(
     request: NextRequest,
 ) {
+    const login = request.nextUrl.pathname === "/login";
+    request.headers.delete("x-prelaunch");
+    if (login || !hasEnvVars || !request.cookies.getAll().some(
+        ({ name }) => /^sb-.+-auth-token(?:\.\d+)?$/.test(name),
+    )) {
+        request.headers.set("x-prelaunch", "1");
+        return login && ["GET", "HEAD"].includes(request.method)
+            ? NextResponse.next({ request })
+            : guestResponse(request);
+    }
+
     let supabaseResponse = NextResponse.next({
         request,
     });
-
-    if (!hasEnvVars) {
-        return supabaseResponse;
-    }
 
     const supabase = createServerClient(
         process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -65,21 +89,15 @@ export async function updateSession(
     const { data } =
         await supabase.auth.getClaims();
 
-    const user = data?.claims;
-
-    if (
-        request.nextUrl.pathname.startsWith(
-            "/admin",
-        ) &&
-        !user
-    ) {
-        const url =
-            request.nextUrl.clone();
-
-        url.pathname = "/login";
-
-        return NextResponse.redirect(url);
+    if (data?.claims?.sub && !data.claims.is_anonymous) {
+        supabaseResponse.headers.set("Cache-Control", "private, no-store");
+        return supabaseResponse;
     }
 
-    return supabaseResponse;
+    request.headers.set("x-prelaunch", "1");
+    const response = guestResponse(request);
+    for (const cookie of supabaseResponse.cookies.getAll()) {
+        response.cookies.set(cookie);
+    }
+    return response;
 }

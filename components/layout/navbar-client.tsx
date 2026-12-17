@@ -2,7 +2,7 @@
 import { logger } from "@/lib/logger";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useSyncExternalStore, useId, useRef, useState } from "react";
 import { LogOut, Menu, ShoppingCart, UserPlus, UserRound, X } from "lucide-react";
 
@@ -30,7 +30,6 @@ const subscribeHydration = () => () => {};
 
 export function NavbarClient({ name, isLoggedIn, accountHref }: NavbarClientProps) {
     const pathname = usePathname();
-    const router = useRouter();
     const cart = useCart();
     const hydrated = useSyncExternalStore(subscribeHydration, () => true, () => false);
     const totalItems = hydrated ? cart.totalItems : 0;
@@ -91,8 +90,7 @@ export function NavbarClient({ name, isLoggedIn, accountHref }: NavbarClientProp
                 throw error;
             }
 
-            router.replace("/");
-            router.refresh();
+            window.location.replace("/");
         } catch (error) {
             logger.error("Erro ao fazer logout:", error);
             setLoggingOut(false);
