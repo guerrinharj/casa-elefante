@@ -101,6 +101,7 @@ export function NavbarClient({ name, isLoggedIn, accountHref }: NavbarClientProp
         <header
             id={menuId}
             className="site-dock"
+            data-admin={pathname === "/admin" || pathname.startsWith("/admin/")}
             data-menu-open={menuOpen}
             data-keyboard-open={keyboardOpen}
             onKeyDown={(event) => {

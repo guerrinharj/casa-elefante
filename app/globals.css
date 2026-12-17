@@ -346,6 +346,16 @@
         margin-inline: auto 0;
     }
 
+    .site-dock[data-admin="true"] {
+        top: auto;
+        bottom: calc(var(--dock-margin) + env(safe-area-inset-bottom, 0px));
+    }
+
+    .site-dock[data-admin="true"] .site-dock__volume {
+        top: auto;
+        bottom: calc(100% + var(--dock-popover-offset));
+    }
+
     .site-dock:has(.site-dock__player) {
         width: var(--dock-desktop-width);
     }
