@@ -1,6 +1,7 @@
 
 "use client";
-import { AudioTracks, uploadTracks, type DraftTrack } from "./audio-tracks";
+import { AudioTracks } from "./audio-tracks";
+import { uploadTracks, type DraftTrack } from "@/lib/performance-audio";
 import { logger } from "@/lib/logger";
 
 import { invalidateStore } from "@/app/admin/cache-actions";

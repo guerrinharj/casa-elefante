@@ -1,6 +1,7 @@
 
 "use client";
-import { AudioTracks, uploadTracks, type DraftTrack } from "./audio-tracks";
+import { AudioTracks } from "./audio-tracks";
+import { uploadTracks, type DraftTrack } from "@/lib/performance-audio";
 import { getTracks, type PerformanceAudio } from "@/lib/performances";
 import { logger } from "@/lib/logger";
 

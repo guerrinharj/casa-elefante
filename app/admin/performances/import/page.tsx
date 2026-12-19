@@ -1,5 +1,7 @@
 
 "use client";
+import { uploadTracks } from "@/lib/performance-audio";
+import { indexAudioFiles, isValidUrl, normalizeFileName, prepareTracks } from "@/lib/performance-import";
 import { logger } from "@/lib/logger";
 
 import { invalidateStore } from "@/app/admin/cache-actions";
@@ -39,6 +41,7 @@ type PerformanceRow = {
     audio_url: string;
     cover_image: string;
     audio_file: string;
+    audio_title: string;
     cover_file: string;
     published: boolean;
     status: ImportStatus;
@@ -64,10 +67,6 @@ function slugify(value: string) {
         .replace(/^-+|-+$/g, "");
 }
 
-function normalizeFileName(value: string) {
-    return value.trim().toLowerCase();
-}
-
 function formatSize(size: number) {
     return `${(size / 1024 / 1024).toFixed(1)} MB`;
 }
@@ -87,23 +86,6 @@ function isValidDate(value: string) {
         !Number.isNaN(date.getTime()) &&
         date.toISOString().slice(0, 10) === value
     );
-}
-
-function isValidUrl(value: string) {
-    if (!value) {
-        return true;
-    }
-
-    try {
-        const url = new URL(value);
-
-        return (
-            url.protocol === "http:" ||
-            url.protocol === "https:"
-        );
-    } catch {
-        return false;
-    }
 }
 
 function parseCSV(text: string) {
@@ -178,6 +160,7 @@ function downloadTemplate() {
         "audio_url",
         "cover_image",
         "audio_file",
+        "audio_title",
         "cover_file",
         "published",
     ];
@@ -191,7 +174,8 @@ function downloadTemplate() {
         "",
         "",
         "",
-        "ttt-001.mp3",
+        "ttt-001-01.mp3|ttt-001-02.mp3",
+        "Abertura|Ao vivo",
         "ttt-001.jpg",
         "false",
     ];
@@ -358,6 +342,7 @@ export default function ImportPerformancesPage() {
                         audio_url: get("audio_url"),
                         cover_image: get("cover_image"),
                         audio_file: get("audio_file"),
+                        audio_title: get("audio_title"),
                         cover_file: get("cover_file"),
                         published: [
                             "true",
@@ -424,12 +409,7 @@ export default function ImportPerformancesPage() {
     }
 
     const preparedRows = useMemo(() => {
-        const audioMap = new Map(
-            audioFiles.map((file) => [
-                normalizeFileName(file.name),
-                file,
-            ]),
-        );
+        const audioMap = indexAudioFiles(audioFiles);
 
         const coverMap = new Map(
             coverFiles.map((file) => [
@@ -439,17 +419,12 @@ export default function ImportPerformancesPage() {
         );
 
         return rows.map((row) => {
-            const audioFile =
-                audioMap.get(
-                    normalizeFileName(row.audio_file),
-                ) || null;
+            const { tracks, errors: validationErrors } = prepareTracks(row, audioMap);
 
             const coverFile =
                 coverMap.get(
                     normalizeFileName(row.cover_file),
                 ) || null;
-
-            const validationErrors: string[] = [];
 
             if (!row.name.trim()) {
                 validationErrors.push(
@@ -477,7 +452,6 @@ export default function ImportPerformancesPage() {
 
             for (const url of [
                 row.video_url,
-                row.audio_url,
                 row.cover_image,
             ]) {
                 if (!isValidUrl(url)) {
@@ -488,16 +462,6 @@ export default function ImportPerformancesPage() {
                 }
             }
 
-            if (
-                row.audio_file &&
-                !audioFile &&
-                !row.audio_url
-            ) {
-                validationErrors.push(
-                    `MP3 não encontrado: ${row.audio_file}`,
-                );
-            }
-
             if (row.cover_file && !coverFile) {
                 validationErrors.push(
                     `Imagem não encontrada: ${row.cover_file}`,
@@ -506,7 +470,7 @@ export default function ImportPerformancesPage() {
 
             return {
                 ...row,
-                audioFile,
+                tracks,
                 coverFile,
                 validationErrors,
             };
@@ -518,10 +482,7 @@ export default function ImportPerformancesPage() {
         duplicateSlugs,
     ]);
 
-    async function uploadFile(
-        file: File,
-        folder: string,
-    ) {
+    async function uploadCover(file: File) {
         const supabase = createClient();
 
         const extension =
@@ -529,7 +490,7 @@ export default function ImportPerformancesPage() {
             "bin";
 
         const path =
-            `${folder}/${crypto.randomUUID()}.${extension}`;
+            `covers/${crypto.randomUUID()}.${extension}`;
 
         const {
             error,
@@ -541,13 +502,7 @@ export default function ImportPerformancesPage() {
                 {
                     cacheControl: "3600",
                     upsert: false,
-                    contentType:
-                        file.type ||
-                        (
-                            extension === "mp3"
-                                ? "audio/mpeg"
-                                : "application/octet-stream"
-                        ),
+                    contentType: file.type || "application/octet-stream",
                 },
             );
 
@@ -651,28 +606,11 @@ export default function ImportPerformancesPage() {
                         error: "",
                     });
 
-                    let audioUrl =
-                        row.audio_url || null;
-
-                    let coverImageUrl =
-                        row.cover_image || null;
-
-                    if (row.audioFile) {
-                        const uploaded = await uploadFile(
-                            row.audioFile,
-                            "audio",
-                        );
-
-                        audioUrl = uploaded.url;
-                        uploadedPaths.push(uploaded.path);
-                    }
+                    const tracks = await uploadTracks(supabase, row.tracks, uploadedPaths);
+                    let coverImageUrl = row.cover_image || null;
 
                     if (row.coverFile) {
-                        const uploaded = await uploadFile(
-                            row.coverFile,
-                            "covers",
-                        );
-
+                        const uploaded = await uploadCover(row.coverFile);
                         coverImageUrl = uploaded.url;
                         uploadedPaths.push(uploaded.path);
                     }
@@ -696,7 +634,8 @@ export default function ImportPerformancesPage() {
                                 row.location.trim() || null,
                             video_url:
                                 row.video_url.trim() || null,
-                            audio_url: audioUrl,
+                            audio_url: tracks[0]?.url ?? null,
+                            audio_tracks: tracks,
                             cover_image: coverImageUrl,
                             published: row.published,
                         });
@@ -832,7 +771,18 @@ export default function ImportPerformancesPage() {
 
                     <p className="mt-3 text-sm text-black/60">
                         Baixe o modelo, preencha os dados e selecione
-                        o arquivo CSV com suas apresentações.
+                        o arquivo CSV com uma linha por apresentação.
+                    </p>
+                    <p className="mt-3 break-words text-sm">
+                        Separe as faixas com <code>|</code> na ordem de reprodução.
+                        Em <code>audio_file</code>, use <code>01.mp3|02.mp3</code>.
+                        Em <code>audio_title</code>, use <code>Abertura|Ao vivo</code> ou deixe
+                        a coluna em branco para usar os nomes dos arquivos.
+                    </p>
+                    <p className="mt-3 break-words text-sm text-black/70">
+                        Para links externos, separe as URLs da mesma forma em <code>audio_url</code>.
+                        Para misturar fontes, use <code>01.mp3|</code> e <code>|https://exemplo.com/02.mp3</code>.
+                        Se houver arquivo e URL na mesma posição, o arquivo selecionado tem prioridade.
                     </p>
 
                     <div className="mt-6">
@@ -1136,11 +1086,8 @@ export default function ImportPerformancesPage() {
 
                                         <div className="mt-5 flex flex-wrap gap-3 text-xs">
                                             <span className="rounded-lg border border-black px-3 py-2">
-                                                {row.audioFile
-                                                    ? `MP3: ${row.audioFile.name}`
-                                                    : row.audio_url
-                                                      ? "Áudio externo"
-                                                      : "Sem áudio"}
+                                                {row.tracks.length === 0 ? "Sem áudio"
+                                                    : row.tracks.length === 1 ? "1 faixa" : `${row.tracks.length} faixas`}
                                             </span>
 
                                             <span className="rounded-lg border border-black px-3 py-2">
@@ -1157,6 +1104,19 @@ export default function ImportPerformancesPage() {
                                                     : "Rascunho"}
                                             </span>
                                         </div>
+
+                                        {row.tracks.length > 0 && (
+                                            <ol className="mt-4 list-inside list-decimal space-y-1 break-all text-sm">
+                                                {row.tracks.map((track, index) => (
+                                                    <li key={index}>
+                                                        {track.title}{" "}
+                                                        <span className="text-black/60">
+                                                            — {track.file?.name || track.url || "Sem áudio"}
+                                                        </span>
+                                                    </li>
+                                                ))}
+                                            </ol>
+                                        )}
 
                                         {row.validationErrors.length > 0 && (
                                             <div className="mt-5 rounded-lg border border-[#D2232A] bg-red-50 p-4">

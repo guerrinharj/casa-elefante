@@ -161,3 +161,41 @@ test("webhook Pix e cartão simulados recusam assinatura ou valor inválidos e f
         assert.equal(invalidations,1)
     }
 })
+
+test("importação de apresentações preserva a ordem do CSV e mistura MP3 e links", async () => {
+    const { indexAudioFiles, prepareTracks } = load("lib/performance-import.ts")
+    const { uploadTracks } = load("lib/performance-audio.ts")
+    const files = indexAudioFiles([new File([], "a.mp3"), new File([], "B.mp3")])
+    const link = "https://example.invalid/interludio.mp3"
+    const row = { audio_file: "b.mp3 | | a.mp3", audio_url: "|" + link + "|", audio_title: "Início|Interlúdio|Fim" }
+    const { tracks, errors } = prepareTracks(row, files)
+    assert.deepEqual(errors, [])
+    const uploaded = []
+    const bucket = {
+        upload: async (path, file) => { uploaded.push(file.name); return {} },
+        getPublicUrl: path => ({ data: { publicUrl: path } }),
+    }
+    const paths = []
+    const result = await uploadTracks({ storage: { from: () => bucket } }, tracks, paths)
+    assert.deepEqual(uploaded, ["B.mp3", "a.mp3"])
+    assert.deepEqual(result, [
+        { title: "Início", url: paths[0] },
+        { title: "Interlúdio", url: link },
+        { title: "Fim", url: paths[1] },
+    ])
+})
+
+test("CSV antigo, apresentação sem áudio e erros de associação das faixas", () => {
+    const { indexAudioFiles, prepareTracks } = load("lib/performance-import.ts")
+    const files = indexAudioFiles(["a.mp3", "b.mp3", "B.mp3"].map(name => new File([], name)))
+    const prepare = (audio_file, audio_url = "", audio_title = "") =>
+        prepareTracks({ audio_file, audio_url, audio_title }, files)
+    assert.deepEqual(prepare(""), { tracks: [], errors: [] })
+    assert.equal(prepare("a.mp3").tracks[0].title, "a")
+    assert.deepEqual(prepare("x.mp3", "https://example.invalid/x.mp3").errors, [])
+    assert.match(prepare("a.mp3|x.mp3").errors[0], /Faixa 2.*x.mp3/)
+    assert.match(prepare("b.mp3").errors[0], /mais de um/)
+    assert.match(prepare("a.mp3|").errors[0], /Faixa 2/)
+    assert.match(prepare("", "https://example.invalid/a|invalid").errors[0], /Faixa 2/)
+    assert.match(prepare("a.mp3", "", "Um|Dois").errors[0], /títulos/)
+})
