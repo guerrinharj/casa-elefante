@@ -14,8 +14,8 @@ import type {
     ReactNode,
 } from "react";
 
-import type {
-    Performance,
+import {
+    getTracks, type AudioTrack, type Performance,
 } from "@/lib/performances";
 
 type AudioPlayerContextType = {
@@ -24,7 +24,9 @@ type AudioPlayerContextType = {
 
     duration: number;
     volume: number;
-    playPerformance: (performance: Performance) => void;
+    tracks: AudioTrack[];
+    trackIndex: number;
+    playPerformance: (performance: Performance, index?: number) => void;
     clearPerformance: () => void;
     togglePlay: () => void;
     seekTo: (seconds: number) => void;
@@ -55,6 +57,8 @@ export function AudioPlayerProvider({
         setCurrentPerformance,
     ] = useState<Performance | null>(null);
 
+    const [trackIndex, setTrackIndex] = useState(0);
+    const tracks = useMemo(() => currentPerformance ? getTracks(currentPerformance) : [], [currentPerformance]);
     const [isPlaying, setIsPlaying] = useState(false);
     const [currentTime, setCurrentTime] = useState(0);
     const [duration, setDuration] = useState(0);
@@ -89,16 +93,11 @@ export function AudioPlayerProvider({
             setIsPlaying(false);
         };
 
-        const onEnded = () => {
-            setIsPlaying(false);
-        };
-
         audio.addEventListener("timeupdate", onTime);
         audio.addEventListener("loadedmetadata", onMetadata);
         audio.addEventListener("durationchange", onMetadata);
         audio.addEventListener("play", onPlay);
         audio.addEventListener("pause", onPause);
-        audio.addEventListener("ended", onEnded);
 
         return () => {
             audio.removeEventListener("timeupdate", onTime);
@@ -112,7 +111,6 @@ export function AudioPlayerProvider({
             );
             audio.removeEventListener("play", onPlay);
             audio.removeEventListener("pause", onPause);
-            audio.removeEventListener("ended", onEnded);
         };
     }, []);
 
@@ -128,27 +126,29 @@ export function AudioPlayerProvider({
         setCurrentTime(0);
         setDuration(0);
 
-        if (!currentPerformance?.audio_url) {
+        if (!tracks[trackIndex]) {
             audio.removeAttribute("src");
             audio.load();
             return;
         }
 
-        audio.src = currentPerformance.audio_url;
+        audio.src = tracks[trackIndex].url;
         audio.load();
 
         void audio.play().catch(() => {
             setIsPlaying(false);
         });
-    }, [currentPerformance]);
+    }, [tracks, trackIndex]);
 
     const controls = useMemo(() => {
-        function playPerformance(performance: Performance) {
-            if (!performance.audio_url) {
+        function playPerformance(performance: Performance, index?: number) {
+            const same = currentPerformance?.id === performance.id;
+            const next = index ?? (same ? trackIndex : 0);
+            if (!getTracks(performance)[next]) {
                 return;
             }
 
-            if (currentPerformance?.id === performance.id) {
+            if (same && next === trackIndex) {
                 const audio = audioRef.current;
 
                 if (audio?.paused) {
@@ -160,19 +160,21 @@ export function AudioPlayerProvider({
                 return;
             }
 
+            setTrackIndex(next);
             setCurrentPerformance(performance);
         }
 
         function clearPerformance() {
             audioRef.current?.pause();
             setIsPlaying(false);
+            setTrackIndex(0);
             setCurrentPerformance(null);
         }
 
         function togglePlay() {
             const audio = audioRef.current;
 
-            if (!audio || !currentPerformance?.audio_url) {
+            if (!audio || !tracks[trackIndex]) {
                 return;
             }
 
@@ -227,10 +229,10 @@ export function AudioPlayerProvider({
         }
 
         return {
-            currentPerformance, isPlaying, duration, volume, playPerformance,
+            currentPerformance, tracks, trackIndex, isPlaying, duration, volume, playPerformance,
             clearPerformance, togglePlay, seekTo, changeVolume, toggleMute,
         };
-    }, [currentPerformance, isPlaying, duration, volume]);
+    }, [currentPerformance, tracks, trackIndex, isPlaying, duration, volume]);
 
     return (
         <AudioPlayerContext.Provider value={controls}>
@@ -240,6 +242,10 @@ export function AudioPlayerProvider({
 
             <audio
                 ref={audioRef}
+                onEnded={() => {
+                    if (trackIndex + 1 < tracks.length) setTrackIndex(trackIndex + 1);
+                    else setIsPlaying(false);
+                }}
                 preload="metadata"
                 className="hidden"
             />

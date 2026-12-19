@@ -76,7 +76,7 @@ export default function PerformancePage() {
     }>();
 
     const {
-        playPerformance,
+        playPerformance, trackIndex, isPlaying,
         currentPerformance,
     } = useAudioPlayer();
 
@@ -106,6 +106,7 @@ export default function PerformancePage() {
                     location,
                     video_url,
                     audio_url,
+                    audio_tracks,
                     cover_image,
                     published,
                     created_at,
@@ -275,7 +276,23 @@ export default function PerformancePage() {
 
                     {/* BOTÃO DE PLAY */}
 
-                    {performance.audio_url && (
+                    {performance.audio_tracks && performance.audio_tracks.length > 1 ? (
+                        <ol className="divide-y divide-black border-y border-black">
+                            {performance.audio_tracks.map((track, index) => {
+                                const active = isCurrentPerformance && trackIndex === index;
+                                return (
+                                    <li key={index}>
+                                        <button type="button" aria-current={active ? "true" : undefined}
+                                            className="flex w-full items-center gap-3 py-3 text-left text-sm hover:underline aria-[current=true]:font-bold"
+                                            onClick={() => playPerformance(performance, index)}>
+                                            <span>{active && isPlaying ? "▶" : `${index + 1}.`}</span>
+                                            <span className="break-all">{track.title}</span>
+                                        </button>
+                                    </li>
+                                );
+                            })}
+                        </ol>
+                    ) : performance.audio_url && (
                         <div className="pt-1">
                             <button
                                 type="button"

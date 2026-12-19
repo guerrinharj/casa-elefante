@@ -1,3 +1,4 @@
+import { getTracks } from "@/lib/performances";
 import { logger } from "@/lib/logger";
 
 import Link from "next/link";
@@ -53,6 +54,7 @@ export default async function AdminPerformancesPage() {
             performance_date,
             video_url,
             audio_url,
+            audio_tracks,
             cover_image,
             published,
             created_at
@@ -162,8 +164,9 @@ export default async function AdminPerformancesPage() {
 
                                         <div className="flex flex-wrap items-center gap-3">
                                             <span className="inline-flex items-center rounded-lg border border-black bg-white px-3 py-1.5 text-xs font-medium text-black">
-                                                {performance.audio_url
-                                                    ? "Com áudio"
+                                                {performance.audio_tracks?.length > 1
+                                                    ? `${performance.audio_tracks.length} faixas`
+                                                    : performance.audio_url ? "1 faixa"
                                                     : "Sem áudio"}
                                             </span>
 
@@ -192,7 +195,7 @@ export default async function AdminPerformancesPage() {
                                         <DeletePerformanceButton
                                             id={performance.id}
                                             name={performance.name}
-                                            audioUrl={performance.audio_url}
+                                            audioUrls={getTracks(performance).map(track => track.url)}
                                         />
                                     </div>
                                 </article>

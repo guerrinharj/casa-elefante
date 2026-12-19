@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { Pause, Play, Volume2, VolumeX, X } from "lucide-react";
+import { Pause, Play, SkipBack, SkipForward, Volume2, VolumeX, X } from "lucide-react";
 
 import { useAudioPlayer, useAudioProgress } from "@/components/toda-terca-tem/audio-player-provider";
 
@@ -15,7 +15,7 @@ function formatTime(seconds: number) {
 export function AudioPlayer() {
     const currentTime = useAudioProgress();
     const {
-        currentPerformance,
+        currentPerformance, tracks, trackIndex, playPerformance,
         isPlaying,
         duration,
         volume,
@@ -32,7 +32,7 @@ export function AudioPlayer() {
     const volumeId = useId();
     const [volumeOpen, setVolumeOpen] = useState(false);
 
-    const hasTrack = Boolean(currentPerformance?.audio_url);
+    const playlist = tracks.length > 1;
     const title = currentPerformance?.name || "APRESENTAÇÃO";
     const elapsed = formatTime(currentTime);
     const total = formatTime(duration);
@@ -51,18 +51,32 @@ export function AudioPlayer() {
         return () => document.removeEventListener("pointerdown", closeVolume);
     }, [volumeOpen]);
 
-    if (!hasTrack) return null;
+    if (!currentPerformance || !tracks[trackIndex]) return null;
 
     return (
         <section
             ref={playerRef}
+            data-playlist={playlist}
             aria-label="Player do Toda Terça Tem"
             className="site-dock__player flex min-w-0 flex-1 items-center"
         >
-            <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1.2fr)_minmax(3rem,1fr)] items-center gap-2">
-                <h2 className="truncate text-center font-gillsans text-sm font-semibold uppercase leading-tight tracking-normal md:text-base" title={title}>
-                    {title}
-                </h2>
+            <div className={playlist
+                ? "grid min-w-0 flex-1"
+                : "grid min-w-0 flex-1 grid-cols-[minmax(0,1.2fr)_minmax(3rem,1fr)] items-center gap-2"}>
+                {playlist ? (
+                    <select aria-label={`Faixas de ${title}`} value={trackIndex}
+                        title={`${title} · ${tracks[trackIndex].title}`}
+                        onChange={event => playPerformance(currentPerformance, Number(event.target.value))}
+                        className="w-full min-w-0 cursor-pointer truncate bg-transparent text-xs font-semibold md:text-sm">
+                        {tracks.map((track, index) => (
+                            <option key={index} value={index}>{index + 1}. {track.title}</option>
+                        ))}
+                    </select>
+                ) : (
+                    <h2 className="truncate text-center font-gillsans text-sm font-semibold uppercase leading-tight tracking-normal md:text-base" title={title}>
+                        {title}
+                    </h2>
+                )}
 
                 <div className="flex min-w-0 items-center gap-1.5">
                     <input
@@ -84,6 +98,14 @@ export function AudioPlayer() {
                 </div>
             </div>
 
+            {playlist && (
+                <button type="button" aria-label="Faixa anterior" disabled={trackIndex === 0}
+                    onClick={() => playPerformance(currentPerformance, trackIndex - 1)}
+                    className="site-dock__control disabled:opacity-30">
+                    <SkipBack size={17} fill="currentColor" />
+                </button>
+            )}
+
             <button
                 type="button"
                 onClick={togglePlay}
@@ -92,6 +114,14 @@ export function AudioPlayer() {
             >
                 {isPlaying ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" />}
             </button>
+
+            {playlist && (
+                <button type="button" aria-label="Faixa seguinte" disabled={trackIndex === tracks.length - 1}
+                    onClick={() => playPerformance(currentPerformance, trackIndex + 1)}
+                    className="site-dock__control disabled:opacity-30">
+                    <SkipForward size={17} fill="currentColor" />
+                </button>
+            )}
 
             <div
                 ref={volumeRef}

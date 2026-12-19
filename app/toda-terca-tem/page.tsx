@@ -25,17 +25,7 @@ import {
     PageHeader,
 } from "@/components/layout/page-header";
 
-export type Performance = {
-    id: string;
-    name: string;
-    slug: string;
-    description: string | null;
-    performance_date: string | null;
-    video_url: string | null;
-    audio_url: string | null;
-    cover_image: string | null;
-    location: string | null;
-};
+export type { Performance } from "@/lib/performances";
 
 export default async function TodaTercaTemPage() {
     await connection();
@@ -54,6 +44,7 @@ export default async function TodaTercaTemPage() {
             performance_date,
             video_url,
             audio_url,
+            audio_tracks,
             cover_image,
             location
         `)

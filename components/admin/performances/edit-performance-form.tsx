@@ -1,5 +1,7 @@
 
 "use client";
+import { AudioTracks, uploadTracks, type DraftTrack } from "./audio-tracks";
+import { getTracks, type PerformanceAudio } from "@/lib/performances";
 import { logger } from "@/lib/logger";
 
 import { invalidateStore } from "@/app/admin/cache-actions";
@@ -18,7 +20,7 @@ import {
     createClient,
 } from "@/lib/supabase/client";
 
-type Performance = {
+type Performance = PerformanceAudio & {
     id: string;
     name: string;
     slug: string;
@@ -26,7 +28,6 @@ type Performance = {
     performance_date: string | null;
     location: string | null;
     video_url: string | null;
-    audio_url: string | null;
     cover_image: string | null;
     published: boolean;
 };
@@ -180,12 +181,7 @@ export function EditPerformanceForm({
             "",
     );
 
-    const [
-        audioFile,
-        setAudioFile,
-    ] = useState<File | null>(
-        null,
-    );
+    const [tracks, setTracks] = useState<DraftTrack[]>(() => getTracks(performance));
 
     const [
         coverImageFile,
@@ -239,57 +235,6 @@ export function EditPerformanceForm({
         value: string,
     ) {
         setName(value);
-    }
-
-    async function uploadAudio() {
-        if (!audioFile) {
-            return performance.audio_url;
-        }
-
-        const fileName =
-            createFileName(
-                audioFile,
-            );
-
-        const filePath =
-            `audio/${fileName}`;
-
-        const {
-            error: uploadError,
-        } =
-            await supabase.storage
-                .from(
-                    "musicas",
-                )
-                .upload(
-                    filePath,
-                    audioFile,
-                    {
-                        cacheControl:
-                            "3600",
-                        upsert:
-                            false,
-                        contentType:
-                            audioFile.type,
-                    },
-                );
-
-        if (uploadError) {
-            throw uploadError;
-        }
-
-        const {
-            data,
-        } =
-            supabase.storage
-                .from(
-                    "musicas",
-                )
-                .getPublicUrl(
-                    filePath,
-                );
-
-        return data.publicUrl;
     }
 
     async function uploadCoverImage() {
@@ -409,23 +354,11 @@ export function EditPerformanceForm({
         setLoading(true);
         setError(null);
 
-        let newAudioUrl:
-            string | null =
-                performance.audio_url;
-
-        let newCoverImageUrl:
-            string | null =
-                performance.cover_image;
-
+        const uploaded: string[] = [];
+        let saved = false;
         try {
-            [
-                newAudioUrl,
-                newCoverImageUrl,
-            ] =
-                await Promise.all([
-                    uploadAudio(),
-                    uploadCoverImage(),
-                ]);
+            const audioTracks = await uploadTracks(supabase, tracks, uploaded);
+            const newCoverImageUrl = await uploadCoverImage();
 
             const {
                 error:
@@ -458,8 +391,8 @@ export function EditPerformanceForm({
                             videoUrl.trim() ||
                             null,
 
-                        audio_url:
-                            newAudioUrl,
+                        audio_url: audioTracks[0]?.url ?? null,
+                        audio_tracks: audioTracks,
 
                         cover_image:
                             newCoverImageUrl,
@@ -474,6 +407,7 @@ export function EditPerformanceForm({
             if (updateError) {
                 throw updateError;
             }
+            saved = true;
 
             /*
              * Só removemos os arquivos antigos
@@ -484,16 +418,9 @@ export function EditPerformanceForm({
                 Promise<void>[] =
                     [];
 
-            if (
-                audioFile &&
-                newAudioUrl !==
-                    performance.audio_url
-            ) {
-                filesToRemove.push(
-                    removeStorageFile(
-                        performance.audio_url,
-                    ),
-                );
+            const retained = new Set(audioTracks.map(track => track.url));
+            for (const { url } of getTracks(performance)) {
+                if (!retained.has(url)) filesToRemove.push(removeStorageFile(url));
             }
 
             if (
@@ -543,6 +470,10 @@ export function EditPerformanceForm({
                 );
             }
         } finally {
+            if (!saved && uploaded.length) {
+                await supabase.storage.from("musicas").remove(uploaded)
+                    .catch(error => logger.warn("Falha ao limpar uploads", error));
+            }
             setLoading(false);
         }
     }
@@ -585,9 +516,7 @@ export function EditPerformanceForm({
              * áudio e imagem do Storage.
              */
             await Promise.all([
-                removeStorageFile(
-                    performance.audio_url,
-                ),
+                ...getTracks(performance).map(track => removeStorageFile(track.url)),
                 removeStorageFile(
                     performance.cover_image,
                 ),
@@ -855,65 +784,12 @@ export function EditPerformanceForm({
                         )}
                     </div>
 
-                    <div className="flex flex-col gap-3">
-                        <label
-                            htmlFor="audio"
-                            className={labelClassName}
-                        >
-                            Áudio
-                        </label>
-
-                        {performance.audio_url && (
-                            <div className="rounded-xl border border-black bg-[#FFFDE9] p-5 text-black shadow-[-5px_5px_0_0_#000]">
-                                <p className="font-october text-lg uppercase leading-none text-black">
-                                    Áudio atual
-                                </p>
-
-                                <audio
-                                    controls
-                                    preload="metadata"
-                                    src={performance.audio_url}
-                                    className="mt-4 w-full"
-                                />
-                            </div>
-                        )}
-
-                        <input
-                            id="audio"
-                            type="file"
-                            accept="audio/*"
-                            disabled={isBusy}
-                            onChange={(event) =>
-                                setAudioFile(
-                                    event.target.files?.[0] ??
-                                    null,
-                                )
-                            }
-                            className={fileInputClassName}
-                        />
-
-                        <p className="text-xs text-[#FFFDE9]/70">
-                            Deixe vazio para manter o áudio atual.
-                        </p>
-
-                        {audioFile && (
-                            <div className="rounded-xl border border-[#FFFDE9]/40 p-4">
-                                <p className="text-sm font-medium">
-                                    Novo áudio:
-                                </p>
-
-                                <p className="mt-2 break-all text-sm text-[#FFFDE9]/80">
-                                    {audioFile.name}
-                                </p>
-
-                                <p className="mt-1 text-xs text-[#FFFDE9]/70">
-                                    {formatFileSize(
-                                        audioFile.size,
-                                    )}
-                                </p>
-                            </div>
-                        )}
-                    </div>
+                    <AudioTracks
+                        tracks={tracks}
+                        setTracks={setTracks}
+                        disabled={isBusy}
+                        inputClassName={fileInputClassName}
+                    />
 
                     <div className="flex flex-col gap-3">
                         <label

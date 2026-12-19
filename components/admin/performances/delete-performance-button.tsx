@@ -18,7 +18,7 @@ import {
 type DeletePerformanceButtonProps = {
     id: string;
     name: string;
-    audioUrl: string | null;
+    audioUrls: string[];
 };
 
 function getStoragePathFromUrl(
@@ -51,7 +51,7 @@ function getStoragePathFromUrl(
 export function DeletePerformanceButton({
     id,
     name,
-    audioUrl,
+    audioUrls,
 }: DeletePerformanceButtonProps) {
     const router =
         useRouter();
@@ -95,17 +95,8 @@ export function DeletePerformanceButton({
                 throw deleteError;
             }
 
-            /*
-             * Depois que o registro foi
-             * excluído com sucesso,
-             * removemos o MP3 do Storage.
-             */
-            const audioPath =
-                getStoragePathFromUrl(
-                    audioUrl,
-                );
-
-            if (audioPath) {
+            const paths = audioUrls.map(getStoragePathFromUrl).filter((path): path is string => !!path);
+            if (paths.length) {
                 const {
                     error:
                         storageError,
@@ -114,9 +105,7 @@ export function DeletePerformanceButton({
                         .from(
                             "musicas",
                         )
-                        .remove([
-                            audioPath,
-                        ]);
+                        .remove(paths);
 
                 if (
                     storageError

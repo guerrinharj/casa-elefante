@@ -43,6 +43,7 @@ export default async function EditPerformancePage({
             performance_date,
             video_url,
             audio_url,
+            audio_tracks,
             cover_image,
             published,
             location

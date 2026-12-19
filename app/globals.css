@@ -194,6 +194,11 @@
     border-top: 1px solid #000;
 }
 
+.site-dock__player[data-playlist="true"] {
+    --dock-hit-size: clamp(32px, 9vw, 40px);
+    gap: 1px;
+}
+
 .site-dock__nav {
     grid-column: 1 / -1;
     grid-row: 1;
