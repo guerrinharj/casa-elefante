@@ -102,10 +102,25 @@ export default async function TodaTercaTemPage() {
                 variant="ttt"
                 about={
                     <section aria-label="Sobre o Toda Terça Tem" className="mx-auto max-w-[1440px] px-4 py-6 md:px-6 md:py-8">
-                        <p className="max-w-3xl text-base md:text-lg">
-                            Toda Terça Tem é uma programação de shows e performances
-                            organizados pela Casa Elefante que acontecem toda terça-feira.
-                        </p>
+                        <div className="max-w-3xl space-y-4 text-base md:text-lg">
+                            <p>
+                                O Toda Terça Tem é um projeto dedicado à música autoral e independente,
+                                realizado desde o início de 2025 na Casa Elefante, na Barra Funda, em São Paulo.
+                            </p>
+                            <p>
+                                Ao longo de sua trajetória, reuniu artistas, bandas, músicos e projetos de
+                                diferentes linguagens e gerações, criando um espaço de encontro, experimentação
+                                e circulação da música independente. O projeto também realizou edições no
+                                Memorial da América Latina.
+                            </p>
+                            <ul aria-label="Créditos" className="space-y-1 pt-2">
+                                <li><strong>Organização:</strong> Carlos Costa, Sérgio Ugeda e Renata Palladini</li>
+                                <li><strong>Gravação de áudio:</strong> Sérgio Ugeda</li>
+                                <li><strong>Vídeo:</strong> Léo Tomás</li>
+                                <li><strong>Arte:</strong> Guilherme Pacola</li>
+                                <li><strong>Site:</strong> Gabriel Guerra</li>
+                            </ul>
+                        </div>
                     </section>
                 }
             />
