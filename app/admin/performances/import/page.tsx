@@ -55,7 +55,7 @@ const inputClassName =
     "w-full min-w-0 rounded-xl border border-black bg-white px-4 py-3 text-sm text-black outline-none focus:ring-2 focus:ring-[#D2232A]/30 disabled:opacity-50";
 
 const cardClassName =
-    "rounded-xl border border-black bg-[#FFFDE9] p-6 text-black shadow-[-5px_5px_0_0_#000] md:p-8";
+    "rounded-xl border border-black bg-[#FFFFFF] p-6 text-black shadow-[-5px_5px_0_0_#000] md:p-8";
 
 function slugify(value: string) {
     return value
@@ -740,7 +740,7 @@ export default function ImportPerformancesPage() {
     }
 
     return (
-        <main className="min-h-screen bg-[#D2232A] p-6 text-[#FFFDE9] md:p-10">
+        <main className="min-h-screen bg-[#D2232A] p-6 text-[#FFFFFF] md:p-10">
             <div className="mx-auto flex max-w-6xl flex-col gap-8">
                 <div>
                     <Link
@@ -756,13 +756,13 @@ export default function ImportPerformancesPage() {
                         Importação em massa
                     </h1>
 
-                    <p className="mt-4 text-sm text-[#FFFDE9]/80">
+                    <p className="mt-4 text-sm text-[#FFFFFF]/80">
                         Importe apresentações e arquivos MP3
                         para o Toda Terça Tem.
                     </p>
                 </header>
 
-                <div className="border-t border-[#FFFDE9]/40" />
+                <div className="border-t border-[#FFFFFF]/40" />
 
                 <section className={cardClassName}>
                     <h2 className="font-october text-3xl uppercase">
@@ -957,7 +957,7 @@ export default function ImportPerformancesPage() {
                                                                 row.status === "duplicate" ||
                                                                 row.validationErrors.length > 0
                                                               ? "bg-red-100"
-                                                              : "bg-[#FFFDE9]"
+                                                              : "bg-[#FFFFFF]"
                                                     }`}
                                                 >
                                                     {row.status === "success"

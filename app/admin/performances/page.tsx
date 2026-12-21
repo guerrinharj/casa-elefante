@@ -75,7 +75,7 @@ export default async function AdminPerformancesPage() {
     }
 
     return (
-        <main className="min-h-screen bg-[#D2232A] p-6 text-[#FFFDE9] md:p-10">
+        <main className="min-h-screen bg-[#D2232A] p-6 text-[#FFFFFF] md:p-10">
             <div className="mx-auto flex max-w-5xl flex-col gap-8">
                 <div className="flex flex-col gap-6">
                     <div>
@@ -89,11 +89,11 @@ export default async function AdminPerformancesPage() {
 
                     <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
                         <div>
-                            <h1 className="font-october text-5xl uppercase leading-none text-[#FFFDE9] md:text-6xl">
+                            <h1 className="font-october text-5xl uppercase leading-none text-[#FFFFFF] md:text-6xl">
                                 Toda Terça Tem
                             </h1>
 
-                            <p className="mt-3 text-sm text-[#FFFDE9]/80 md:text-base">
+                            <p className="mt-3 text-sm text-[#FFFFFF]/80 md:text-base">
                                 Gerencie as apresentações, gravações e publicações.
                             </p>
                         </div>
@@ -116,11 +116,11 @@ export default async function AdminPerformancesPage() {
                     </div>
                 </div>
 
-                <div className="border-t border-[#FFFDE9]/40" />
+                <div className="border-t border-[#FFFFFF]/40" />
 
                 {!performances ||
                 performances.length === 0 ? (
-                    <div className="rounded-xl border border-black bg-[#FFFDE9] p-8 text-black shadow-[-5px_5px_0_0_#000]">
+                    <div className="rounded-xl border border-black bg-[#FFFFFF] p-8 text-black shadow-[-5px_5px_0_0_#000]">
                         <h2 className="font-october text-3xl uppercase leading-none">
                             Nenhuma apresentação
                         </h2>
@@ -135,7 +135,7 @@ export default async function AdminPerformancesPage() {
                             (performance) => (
                                 <article
                                     key={performance.id}
-                                    className="rounded-xl border border-black bg-[#FFFDE9] p-5 text-black shadow-[-5px_5px_0_0_#000] md:p-6"
+                                    className="rounded-xl border border-black bg-[#FFFFFF] p-5 text-black shadow-[-5px_5px_0_0_#000] md:p-6"
                                 >
                                     <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
                                         <div className="flex min-w-0 items-center gap-4">

@@ -607,7 +607,7 @@ event: FormEvent<HTMLFormElement>,
                             role="dialog"
 aria-modal="true"
 aria-labelledby="refund-title"
-                            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-black bg-[#FFFDE9] p-6 text-black shadow-[-6px_6px_0_0_#000]"
+                            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-black bg-[#FFFFFF] p-6 text-black shadow-[-6px_6px_0_0_#000]"
                     >
                         <div className="mb-6 flex items-start justify-between gap-4">
                             <div>

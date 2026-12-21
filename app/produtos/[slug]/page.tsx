@@ -252,7 +252,7 @@ export default async function ProductPage({
                                                 rounded-full
                                                 border
                                                 border-black
-                                                bg-[#FFFDE9]
+                                                bg-[#FFFFFF]
                                                 px-3
                                                 py-1
                                                 text-xs
@@ -450,7 +450,7 @@ export default async function ProductPage({
                         {/* ADICIONAR AO CARRINHO */}
 
                         {unavailableForUser ? (
-                            <div className="rounded-xl border border-black bg-[#FFFDE9] p-4 text-sm text-black">
+                            <div className="rounded-xl border border-black bg-[#FFFFFF] p-4 text-sm text-black">
                                 Este produto é exclusivo para clientes atacadistas aprovados.
                             </div>
                         ) : (

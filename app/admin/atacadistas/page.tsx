@@ -116,7 +116,7 @@ function StatusBadge({
     };
 
     const statusClassName = {
-        pending: "bg-[#FFFDE9] text-black",
+        pending: "bg-[#FFFFFF] text-black",
         approved: "bg-white text-black",
         rejected: "bg-[#D2232A] text-white",
     };
@@ -164,7 +164,7 @@ function StatusForm({
                 type="submit"
                 className={`${actionButtonClassName} ${
                     primary
-                        ? "bg-[#FFFDE9]"
+                        ? "bg-[#FFFFFF]"
                         : "bg-white"
                 }`}
             >

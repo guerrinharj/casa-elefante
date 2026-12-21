@@ -49,7 +49,7 @@ export function HeaderLogo({ label, panelClassName, aboutClassName, logo, about 
                 {logo}
                 <span
                     aria-hidden="true"
-                    className="absolute bottom-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-full border border-current bg-[#D2232A] text-lg leading-none text-[#FFFDE9] md:bottom-3 md:right-3"
+                    className="absolute bottom-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-full border border-current bg-[#D2232A] text-lg leading-none text-[#FFFFFF] md:bottom-3 md:right-3"
                 >
                     <span className={styles.indicator} data-expanded={expanded}>
                         +

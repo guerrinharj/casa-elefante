@@ -56,7 +56,7 @@ export function ProductCard({
                 {product.wholesale_only && (
                     <div className="absolute bottom-2 left-2">
                         <span
-                            className="inline-block rounded-full border border-black bg-[#FFFDE9] px-2 py-1 text-[9px] font-medium uppercase tracking-wide shadow-[2px_2px_0_0_#000]"
+                            className="inline-block rounded-full border border-black bg-[#FFFFFF] px-2 py-1 text-[9px] font-medium uppercase tracking-wide shadow-[2px_2px_0_0_#000]"
                         >
                             Exclusivo atacadistas
                         </span>
@@ -64,9 +64,9 @@ export function ProductCard({
                 )}
 
                 {isPendingWholesaleProduct && (
-                    <div className="absolute inset-0 flex items-center justify-center bg-[#FFFDE9]/30">
+                    <div className="absolute inset-0 flex items-center justify-center bg-[#FFFFFF]/30">
                         <span
-                            className="rounded-full border border-black bg-[#FFFDE9] px-2 py-1.5 text-center text-[9px] font-medium uppercase tracking-wide shadow-[2px_2px_0_0_#000]"
+                            className="rounded-full border border-black bg-[#FFFFFF] px-2 py-1.5 text-center text-[9px] font-medium uppercase tracking-wide shadow-[2px_2px_0_0_#000]"
                         >
                             Aguardando aprovação
                         </span>
@@ -137,7 +137,7 @@ export function ProductCard({
     if (isPendingWholesaleProduct) {
         return (
             <div
-                className={`${baseCardClasses} cursor-not-allowed bg-[#FFFDE9] opacity-70`}
+                className={`${baseCardClasses} cursor-not-allowed bg-[#FFFFFF] opacity-70`}
             >
                 {cardContent}
             </div>

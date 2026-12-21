@@ -76,7 +76,7 @@ export default async function AdminNewsletterPage() {
     }
 
     return (
-        <main className="min-h-screen bg-[#FFFDE9] p-6 text-black md:p-10">
+        <main className="min-h-screen bg-[#FFFFFF] p-6 text-black md:p-10">
             <div className="mx-auto flex max-w-6xl flex-col gap-8">
                 <div className="flex flex-col gap-6">
                     <div>

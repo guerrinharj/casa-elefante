@@ -9,7 +9,7 @@ import {
 } from "react";
 
 const RED = "#D2232A";
-const CREAM = "#FFFDE9";
+const WHITE = "#FFFFFF";
 
 export function RouteBackground() {
     const pathname = usePathname();
@@ -21,7 +21,7 @@ export function RouteBackground() {
 
         const background = isTodaTercaTem
             ? RED
-            : CREAM;
+            : WHITE;
 
         const html = document.documentElement;
         const body = document.body;
