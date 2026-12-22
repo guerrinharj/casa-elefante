@@ -1,5 +1,6 @@
 
 "use client";
+import { saveCover } from "@/lib/performance-cover";
 import { uploadTracks } from "@/lib/performance-audio";
 import { indexAudioFiles, isValidUrl, normalizeFileName, prepareTracks } from "@/lib/performance-import";
 import { logger } from "@/lib/logger";
@@ -482,46 +483,6 @@ export default function ImportPerformancesPage() {
         duplicateSlugs,
     ]);
 
-    async function uploadCover(file: File) {
-        const supabase = createClient();
-
-        const extension =
-            file.name.split(".").pop()?.toLowerCase() ||
-            "bin";
-
-        const path =
-            `covers/${crypto.randomUUID()}.${extension}`;
-
-        const {
-            error,
-        } = await supabase.storage
-            .from("musicas")
-            .upload(
-                path,
-                file,
-                {
-                    cacheControl: "3600",
-                    upsert: false,
-                    contentType: file.type || "application/octet-stream",
-                },
-            );
-
-        if (error) {
-            throw error;
-        }
-
-        const {
-            data,
-        } = supabase.storage
-            .from("musicas")
-            .getPublicUrl(path);
-
-        return {
-            url: data.publicUrl,
-            path,
-        };
-    }
-
     async function handleImport() {
         if (loading || preparedRows.length === 0) {
             return;
@@ -607,13 +568,8 @@ export default function ImportPerformancesPage() {
                     });
 
                     const tracks = await uploadTracks(supabase, row.tracks, uploadedPaths);
-                    let coverImageUrl = row.cover_image || null;
-
-                    if (row.coverFile) {
-                        const uploaded = await uploadCover(row.coverFile);
-                        coverImageUrl = uploaded.url;
-                        uploadedPaths.push(uploaded.path);
-                    }
+                    const source = row.coverFile || row.cover_image;
+                    const coverImageUrl = source ? await saveCover(source, uploadedPaths) : null;
 
                     updateRow(row.id, {
                         status: "saving",
@@ -870,7 +826,7 @@ export default function ImportPerformancesPage() {
 
                     <p className="mt-3 text-sm text-black/60">
                         Opcional. Selecione as capas correspondentes
-                        ao campo cover_file do CSV.
+                        ao campo cover_file do CSV. A IA amplia em 4× as capas compatíveis, inclusive por URL quando o site permitir a leitura.
                     </p>
 
                     <div className="mt-6">

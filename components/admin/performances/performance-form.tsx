@@ -1,5 +1,6 @@
 
 "use client";
+import { saveCover } from "@/lib/performance-cover";
 import { AudioTracks } from "./audio-tracks";
 import { uploadTracks, type DraftTrack } from "@/lib/performance-audio";
 import { logger } from "@/lib/logger";
@@ -50,22 +51,6 @@ function slugify(
             /^-+|-+$/g,
             "",
         );
-}
-
-function createFileName(
-    file: File,
-) {
-    const extension =
-        file.name
-            .split(".")
-            .pop()
-            ?.toLowerCase() ||
-        "";
-
-    const random =
-        crypto.randomUUID();
-
-    return `${random}.${extension}`;
 }
 
 export function PerformanceForm() {
@@ -141,57 +126,6 @@ export function PerformanceForm() {
         );
     }
 
-    async function uploadCoverImage() {
-        if (!coverImageFile) {
-            return null;
-        }
-
-        const fileName =
-            createFileName(
-                coverImageFile,
-            );
-
-        const filePath =
-            `covers/${fileName}`;
-
-        const {
-            error: uploadError,
-        } =
-            await supabase.storage
-                .from(
-                    "musicas",
-                )
-                .upload(
-                    filePath,
-                    coverImageFile,
-                    {
-                        cacheControl:
-                            "3600",
-                        upsert:
-                            false,
-                        contentType:
-                            coverImageFile.type,
-                    },
-                );
-
-        if (uploadError) {
-            throw uploadError;
-        }
-
-        const {
-            data,
-        } =
-            supabase.storage
-                .from(
-                    "musicas",
-                )
-                .getPublicUrl(
-                    filePath,
-                );
-
-        return data.publicUrl;
-    }
-
     async function handleSubmit(
         event: FormEvent<HTMLFormElement>,
     ) {
@@ -220,7 +154,9 @@ export function PerformanceForm() {
         let saved = false;
         try {
             const audioTracks = await uploadTracks(supabase, tracks, uploaded);
-            const coverImageUrl = await uploadCoverImage();
+            const coverImageUrl = coverImageFile
+                ? await saveCover(coverImageFile, uploaded)
+                : null;
 
             const {
                 error:
@@ -441,6 +377,9 @@ export function PerformanceForm() {
                                 Opcional
                             </span>
                         </label>
+                        <p className="text-sm opacity-80">
+                            A IA amplia capas compatíveis em 4× ao salvar. Se não for possível, a original será usada.
+                        </p>
 
                         <input
                             id="cover-image"

@@ -1,5 +1,6 @@
 
 "use client";
+import { saveCover } from "@/lib/performance-cover";
 import { AudioTracks } from "./audio-tracks";
 import { uploadTracks, type DraftTrack } from "@/lib/performance-audio";
 import { getTracks, type PerformanceAudio } from "@/lib/performances";
@@ -71,22 +72,6 @@ function slugify(
             /^-+|-+$/g,
             "",
         );
-}
-
-function createFileName(
-    file: File,
-) {
-    const extension =
-        file.name
-            .split(".")
-            .pop()
-            ?.toLowerCase() ||
-        "";
-
-    const random =
-        crypto.randomUUID();
-
-    return `${random}.${extension}`;
 }
 
 function getStoragePathFromUrl(
@@ -238,64 +223,6 @@ export function EditPerformanceForm({
         setName(value);
     }
 
-    async function uploadCoverImage() {
-        if (
-            removeCoverImage &&
-            !coverImageFile
-        ) {
-            return null;
-        }
-
-        if (!coverImageFile) {
-            return performance.cover_image;
-        }
-
-        const fileName =
-            createFileName(
-                coverImageFile,
-            );
-
-        const filePath =
-            `covers/${fileName}`;
-
-        const {
-            error: uploadError,
-        } =
-            await supabase.storage
-                .from(
-                    "musicas",
-                )
-                .upload(
-                    filePath,
-                    coverImageFile,
-                    {
-                        cacheControl:
-                            "3600",
-                        upsert:
-                            false,
-                        contentType:
-                            coverImageFile.type,
-                    },
-                );
-
-        if (uploadError) {
-            throw uploadError;
-        }
-
-        const {
-            data,
-        } =
-            supabase.storage
-                .from(
-                    "musicas",
-                )
-                .getPublicUrl(
-                    filePath,
-                );
-
-        return data.publicUrl;
-    }
-
     async function removeStorageFile(
         url: string | null,
     ) {
@@ -359,7 +286,9 @@ export function EditPerformanceForm({
         let saved = false;
         try {
             const audioTracks = await uploadTracks(supabase, tracks, uploaded);
-            const newCoverImageUrl = await uploadCoverImage();
+            const newCoverImageUrl = coverImageFile
+                ? await saveCover(coverImageFile, uploaded)
+                : (removeCoverImage ? null : performance.cover_image);
 
             const {
                 error:
@@ -695,6 +624,9 @@ export function EditPerformanceForm({
                         >
                             Imagem da apresentação
                         </label>
+                        <p className="text-sm opacity-80">
+                            A IA amplia capas compatíveis em 4× ao salvar. Se não for possível, a original será usada.
+                        </p>
 
                         {performance.cover_image && !removeCoverImage && (
                             <div className="rounded-xl border border-black bg-[#FFFFFF] p-5 text-black shadow-[-5px_5px_0_0_#000]">

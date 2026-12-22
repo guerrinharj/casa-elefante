@@ -1,3 +1,4 @@
+import { EnhanceCovers } from "@/components/admin/performances/enhance-covers";
 import { getTracks } from "@/lib/performances";
 import { logger } from "@/lib/logger";
 
@@ -115,6 +116,12 @@ export default async function AdminPerformancesPage() {
                         </div>
                     </div>
                 </div>
+
+                <EnhanceCovers
+                    className={buttonClassName}
+                    covers={(performances ?? []).flatMap(({ id, name, published, cover_image }) =>
+                        published && cover_image ? [{ id, name, cover_image }] : [])}
+                />
 
                 <div className="border-t border-[#FFFFFF]/40" />
 
