@@ -196,6 +196,7 @@ export async function POST(request: NextRequest) {
         }
 
         let providerDetail = "";
+        let temporarilyUnavailable = false;
         try {
             const charge = await refundPagBankCharge(chargeId, amount, requestId);
             const refunded = refundedTotal(charge, paid);
@@ -206,6 +207,7 @@ export async function POST(request: NextRequest) {
             logger.warn("[PagBank] Resposta de estorno sem confirmação", { requestId });
         } catch (error) {
             if (error instanceof PagBankError) {
+                temporarilyUnavailable = error.status === 400 && error.providerCode === "40008";
                 const code = error.providerCode ? `, código ${error.providerCode}` : "";
                 providerDetail = ` PagBank: HTTP ${error.status}${code}.`;
             }
@@ -217,7 +219,7 @@ export async function POST(request: NextRequest) {
                 errorName: error instanceof Error ? error.name : undefined,
             });
 
-            if (error instanceof PagBankError && [400, 401, 403, 404, 406, 415, 422].includes(error.status)) {
+            if (!temporarilyUnavailable && error instanceof PagBankError && [400, 401, 403, 404, 406, 415, 422].includes(error.status)) {
                 await markFailed();
                 const code = error.providerCode ? ` Código PagBank: ${error.providerCode}.` : "";
                 return failure(422, `O PagBank recusou o estorno (HTTP ${error.status}).${code}`);
@@ -229,6 +231,11 @@ export async function POST(request: NextRequest) {
         try {
             const charge = await getPagBankCharge(chargeId);
             const refunded = refundedTotal(charge, paid);
+            if (temporarilyUnavailable && charge.id === chargeId &&
+                charge.status === "PAID" && refunded === refundedBefore) {
+                await markFailed();
+                return failure(503, `Estorno temporariamente indisponível no PagBank (40008). O saldo não mudou. Feche e reabra o formulário para tentar mais tarde. Se persistir, informe a cobrança ${chargeId} ao suporte do PagBank.`);
+            }
             if (charge.id === chargeId && refunded === refundedBefore + amount) {
                 await complete(requestId, refunded);
                 return success(amount, refunded);
