@@ -1,5 +1,6 @@
 
 "use client";
+import { saveCover } from "@/lib/performance-cover";
 import { AudioTracks } from "./audio-tracks";
 import { uploadTracks, type DraftTrack } from "@/lib/performance-audio";
 import { logger } from "@/lib/logger";
@@ -20,16 +21,16 @@ import {
 } from "@/lib/supabase/client";
 
 const labelClassName =
-    "font-october text-xl uppercase leading-none text-[#FFFDE9]";
+    "font-october text-xl uppercase leading-none text-[#FFFFFF]";
 
 const inputClassName =
-    "w-full min-w-0 rounded-xl border border-black bg-white px-4 py-3 text-base text-black outline-none transition-colors placeholder:text-black/40 focus:ring-2 focus:ring-[#FFFDE9]/40";
+    "w-full min-w-0 rounded-xl border border-black bg-white px-4 py-3 text-base text-black outline-none transition-colors placeholder:text-black/40 focus:ring-2 focus:ring-[#FFFFFF]/40";
 
 const fileInputClassName =
     "w-full min-w-0 rounded-xl border border-black bg-white px-4 py-3 text-sm text-black file:mr-4 file:rounded-lg file:border file:border-black file:bg-white file:px-4 file:py-2 file:text-sm file:font-medium file:text-black file:cursor-pointer";
 
 const buttonClassName =
-    "inline-flex items-center justify-center rounded-xl border border-black bg-[#FFFDE9] px-6 py-3 text-base font-medium text-black shadow-[-5px_5px_0_0_#000] transition-all duration-200 hover:-translate-y-1 hover:shadow-[-5px_9px_0_0_#000] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0 disabled:hover:shadow-[-5px_5px_0_0_#000]";
+    "inline-flex items-center justify-center rounded-xl border border-black bg-[#FFFFFF] px-6 py-3 text-base font-medium text-black shadow-[-5px_5px_0_0_#000] transition-all duration-200 hover:-translate-y-1 hover:shadow-[-5px_9px_0_0_#000] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0 disabled:hover:shadow-[-5px_5px_0_0_#000]";
 
 function slugify(
     value: string,
@@ -50,22 +51,6 @@ function slugify(
             /^-+|-+$/g,
             "",
         );
-}
-
-function createFileName(
-    file: File,
-) {
-    const extension =
-        file.name
-            .split(".")
-            .pop()
-            ?.toLowerCase() ||
-        "";
-
-    const random =
-        crypto.randomUUID();
-
-    return `${random}.${extension}`;
 }
 
 export function PerformanceForm() {
@@ -141,57 +126,6 @@ export function PerformanceForm() {
         );
     }
 
-    async function uploadCoverImage() {
-        if (!coverImageFile) {
-            return null;
-        }
-
-        const fileName =
-            createFileName(
-                coverImageFile,
-            );
-
-        const filePath =
-            `covers/${fileName}`;
-
-        const {
-            error: uploadError,
-        } =
-            await supabase.storage
-                .from(
-                    "musicas",
-                )
-                .upload(
-                    filePath,
-                    coverImageFile,
-                    {
-                        cacheControl:
-                            "3600",
-                        upsert:
-                            false,
-                        contentType:
-                            coverImageFile.type,
-                    },
-                );
-
-        if (uploadError) {
-            throw uploadError;
-        }
-
-        const {
-            data,
-        } =
-            supabase.storage
-                .from(
-                    "musicas",
-                )
-                .getPublicUrl(
-                    filePath,
-                );
-
-        return data.publicUrl;
-    }
-
     async function handleSubmit(
         event: FormEvent<HTMLFormElement>,
     ) {
@@ -220,7 +154,9 @@ export function PerformanceForm() {
         let saved = false;
         try {
             const audioTracks = await uploadTracks(supabase, tracks, uploaded);
-            const coverImageUrl = await uploadCoverImage();
+            const coverImageUrl = coverImageFile
+                ? await saveCover(coverImageFile, uploaded)
+                : null;
 
             const {
                 error:
@@ -305,7 +241,7 @@ export function PerformanceForm() {
     return (
         <form
             onSubmit={handleSubmit}
-            className="flex w-full flex-col gap-8 text-[#FFFDE9]"
+            className="flex w-full flex-col gap-8 text-[#FFFFFF]"
         >
             <div className="flex flex-col gap-3">
                 <label
@@ -425,8 +361,8 @@ export function PerformanceForm() {
                 </div>
             </div>
 
-            <div className="border-t border-[#FFFDE9]/30 pt-8">
-                <h2 className="font-october text-3xl uppercase leading-none text-[#FFFDE9]">
+            <div className="border-t border-[#FFFFFF]/30 pt-8">
+                <h2 className="font-october text-3xl uppercase leading-none text-[#FFFFFF]">
                     Mídia
                 </h2>
 
@@ -441,6 +377,9 @@ export function PerformanceForm() {
                                 Opcional
                             </span>
                         </label>
+                        <p className="text-sm opacity-80">
+                            A IA amplia capas compatíveis em 4× ao salvar. Se não for possível, a original será usada.
+                        </p>
 
                         <input
                             id="cover-image"
@@ -456,12 +395,12 @@ export function PerformanceForm() {
                         />
 
                         {coverImageFile && (
-                            <div className="rounded-xl border border-[#FFFDE9]/40 p-4">
+                            <div className="rounded-xl border border-[#FFFFFF]/40 p-4">
                                 <p className="break-all text-sm font-medium">
                                     {coverImageFile.name}
                                 </p>
 
-                                <p className="mt-1 text-xs text-[#FFFDE9]/70">
+                                <p className="mt-1 text-xs text-[#FFFFFF]/70">
                                     {(
                                         coverImageFile.size /
                                         1024 /
@@ -504,7 +443,7 @@ export function PerformanceForm() {
                 </div>
             </div>
 
-            <label className="flex cursor-pointer items-start gap-4 rounded-xl border border-[#FFFDE9]/40 p-5">
+            <label className="flex cursor-pointer items-start gap-4 rounded-xl border border-[#FFFFFF]/40 p-5">
                 <input
                     type="checkbox"
                     checked={published}
@@ -517,11 +456,11 @@ export function PerformanceForm() {
                 />
 
                 <div>
-                    <p className="font-october text-xl uppercase leading-none text-[#FFFDE9]">
+                    <p className="font-october text-xl uppercase leading-none text-[#FFFFFF]">
                         Publicado
                     </p>
 
-                    <p className="mt-2 text-sm text-[#FFFDE9]/70">
+                    <p className="mt-2 text-sm text-[#FFFFFF]/70">
                         A apresentação ficará visível no Toda Terça Tem.
                     </p>
                 </div>
@@ -530,13 +469,13 @@ export function PerformanceForm() {
             {error && (
                 <div
                     role="alert"
-                    className="rounded-xl border border-black bg-[#FFFDE9] p-4 text-sm text-[#D2232A] shadow-[-3px_3px_0_0_#000]"
+                    className="rounded-xl border border-black bg-[#FFFFFF] p-4 text-sm text-[#D2232A] shadow-[-3px_3px_0_0_#000]"
                 >
                     {error}
                 </div>
             )}
 
-            <div className="flex flex-wrap items-center gap-4 border-t border-[#FFFDE9]/30 pt-8">
+            <div className="flex flex-wrap items-center gap-4 border-t border-[#FFFFFF]/30 pt-8">
                 <button
                     type="submit"
                     disabled={loading}

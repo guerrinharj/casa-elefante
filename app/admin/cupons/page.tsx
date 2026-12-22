@@ -247,7 +247,7 @@ export default async function AdminCouponsPage() {
                                                     </span>
 
                                                     {coupon.wholesale_only && (
-                                                        <span className="rounded-md border border-black bg-[#FFFDE9] px-2 py-1 text-[10px] font-medium">
+                                                        <span className="rounded-md border border-black bg-[#FFFFFF] px-2 py-1 text-[10px] font-medium">
                                                             Atacado
                                                         </span>
                                                     )}
@@ -279,7 +279,7 @@ export default async function AdminCouponsPage() {
                                                     <span
                                                         className={`inline-flex rounded-md border border-black px-3 py-1 text-xs font-medium ${
                                                             status === "Ativo"
-                                                                ? "bg-[#FFFDE9]"
+                                                                ? "bg-[#FFFFFF]"
                                                                 : "bg-white"
                                                         }`}
                                                     >

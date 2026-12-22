@@ -199,3 +199,37 @@ test("CSV antigo, apresentação sem áudio e erros de associação das faixas",
     assert.match(prepare("", "https://example.invalid/a|invalid").errors[0], /Faixa 2/)
     assert.match(prepare("a.mp3", "", "Um|Dois").errors[0], /títulos/)
 })
+
+test("capas do Toda Terça Tem preservam o original e não repetem a ampliação", async () => {
+    const base = "https://fixture.invalid/storage/v1/object/public/musicas/"
+    const uploads = []
+    const bucket = {
+        async upload(path, file, options) {
+            uploads.push({ path, file, options })
+            return { error: null }
+        },
+        getPublicUrl(path) { return { data: { publicUrl: base + path } } },
+    }
+    let requests = 0
+    const { saveCover, upscaleCover } = load("lib/performance-cover.ts", {
+        "@/lib/supabase/client": { createClient: () => ({ storage: { from: () => bucket } }) },
+    }, {
+        fetch: async () => { requests++; throw new Error("CORS") },
+    })
+    const paths = []
+    for (const version of ["ai-2x-v1", "ai-4x-v1"]) {
+        const processed = base + "covers/" + version + "/abc.webp"
+        assert.equal(await saveCover(processed, paths), processed)
+    }
+    assert.equal(requests, 0)
+    const external = "https://fixture.invalid/photo.jpg"
+    assert.equal(await saveCover(external, paths), external)
+    assert.equal(requests, 1)
+    const gif = new File(["GIF89a"], "original.gif", { type: "image/gif" })
+    assert.equal(await upscaleCover(gif), null)
+    assert.equal(await saveCover(gif, paths), base + paths[0])
+    assert.equal(uploads.length, 1)
+    assert.equal(uploads[0].file, gif)
+    assert.equal(uploads[0].options.upsert, false)
+    assert.deepEqual(paths, [uploads[0].path])
+})

@@ -27,7 +27,7 @@ import {
     type ShippingOption,
 } from "@/app/checkout/shipping-actions";
 const buttonClassName = `
-    rounded-xl border border-black bg-[#FFFDE9] px-6 py-4 uppercase
+    rounded-xl border border-black bg-[#FFFFFF] px-6 py-4 uppercase
     shadow-[6px_6px_0_0_#000] transition-all duration-200 ease-out
     hover:-translate-x-1 hover:-translate-y-1
     hover:shadow-[10px_10px_0_0_#000]
@@ -569,7 +569,7 @@ string | undefined;
                 className={`mx-auto flex max-w-xl flex-col gap-5 rounded-xl border border-black p-6 ${
                     paid
                         ? "bg-white text-black shadow-[-5px_5px_0_0_#000]"
-                        : "bg-[#FFFDE9]"
+                        : "bg-[#FFFFFF]"
                 }`}
             >
                 <h2 className="font-october text-2xl font-bold">

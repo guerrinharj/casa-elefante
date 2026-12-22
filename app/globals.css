@@ -10,7 +10,7 @@
 @layer base {
     :root {
         /* Official palette */
-        --color-yellow: #FFFDE9;
+        --color-yellow: #FFFFFF;
         --color-red: #D2232A;
         --dock-border: 2px;
         --dock-radius: 10px;
@@ -29,26 +29,26 @@
         --dock-popover-offset: 18px;
 
         /* Casa Elefante */
-        --background: 54 100% 95.7%;
+        --background: 0 0% 100%;
         --foreground: 357 71.4% 48%;
 
-        --card: 54 100% 95.7%;
+        --card: 0 0% 100%;
         --card-foreground: 357 71.4% 48%;
 
-        --popover: 54 100% 95.7%;
+        --popover: 0 0% 100%;
         --popover-foreground: 357 71.4% 48%;
 
         --primary: 357 71.4% 48%;
-        --primary-foreground: 54 100% 95.7%;
+        --primary-foreground: 0 0% 100%;
 
-        --secondary: 54 100% 95.7%;
+        --secondary: 0 0% 100%;
         --secondary-foreground: 357 71.4% 48%;
 
-        --muted: 54 50% 91%;
+        --muted: 0 0% 100%;
         --muted-foreground: 357 45% 40%;
 
         --accent: 357 71.4% 48%;
-        --accent-foreground: 54 100% 95.7%;
+        --accent-foreground: 0 0% 100%;
 
         --destructive: 0 84.2% 60.2%;
         --destructive-foreground: 0 0% 98%;
@@ -77,29 +77,29 @@
 
     .theme-ttt {
         --background: 357 71.4% 48%;
-        --foreground: 54 100% 95.7%;
+        --foreground: 0 0% 100%;
 
         --card: 357 71.4% 48%;
-        --card-foreground: 54 100% 95.7%;
+        --card-foreground: 0 0% 100%;
 
         --popover: 357 71.4% 48%;
-        --popover-foreground: 54 100% 95.7%;
+        --popover-foreground: 0 0% 100%;
 
-        --primary: 54 100% 95.7%;
+        --primary: 0 0% 100%;
         --primary-foreground: 357 71.4% 48%;
 
         --secondary: 357 71.4% 48%;
-        --secondary-foreground: 54 100% 95.7%;
+        --secondary-foreground: 0 0% 100%;
 
         --muted: 357 55% 43%;
-        --muted-foreground: 54 100% 90%;
+        --muted-foreground: 0 0% 100%;
 
-        --accent: 54 100% 95.7%;
+        --accent: 0 0% 100%;
         --accent-foreground: 357 71.4% 48%;
 
-        --border: 54 100% 95.7%;
-        --input: 54 100% 95.7%;
-        --ring: 54 100% 95.7%;
+        --border: 0 0% 100%;
+        --input: 0 0% 100%;
+        --ring: 0 0% 100%;
     }
 
     /* Preserve existing dark mode */

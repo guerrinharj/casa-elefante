@@ -24,10 +24,10 @@ export function PageHeader({
 
     const textColor = isTTT
         ? "text-[#D2232A]"
-        : "text-[#FFFDE9]";
+        : "text-[#FFFFFF]";
 
     const panelClassName = isTTT
-        ? "bg-[#FFFDE9]"
+        ? "bg-[#FFFFFF]"
         : "bg-[#D2232A]";
 
     const panelStyle = `relative isolate h-[160px] w-full overflow-hidden border border-black md:h-[220px] lg:h-[260px] ${panelClassName}`;

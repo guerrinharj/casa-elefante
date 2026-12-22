@@ -33,7 +33,7 @@ export function AudioTracks({ tracks, setTracks, disabled, inputClassName }: {
             />
             <ol className="space-y-3">
                 {tracks.map(({ title, url, file }, index) => (
-                    <li key={url || index} className="rounded-xl border border-black bg-[#FFFDE9] p-3 text-black">
+                    <li key={url || index} className="rounded-xl border border-black bg-[#FFFFFF] p-3 text-black">
                         <div className="flex items-center gap-2">
                             <span>{index + 1}.</span>
                             <input aria-label={`Título da faixa ${index + 1}`} value={title}

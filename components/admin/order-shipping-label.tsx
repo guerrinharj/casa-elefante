@@ -217,7 +217,7 @@ export function OrderShippingLabel({ orderId, disabled, defaultOpen = false }: {
                     </div>
 
                     {confirmCost !== null && (
-                        <div className="w-full rounded-lg border border-black bg-[#FFFDE9] p-3">
+                        <div className="w-full rounded-lg border border-black bg-[#FFFFFF] p-3">
                             <p>Confirmar compra de {formatMoney(confirmCost)} com o saldo do Melhor Envio?</p>
                             <div className="mt-3 flex flex-wrap gap-3">
                                 <button type="button" className={button} disabled={busy} onClick={() => void run("buy", confirmCost)}>Confirmar compra</button>

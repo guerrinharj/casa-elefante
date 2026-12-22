@@ -35,8 +35,8 @@ export function MobileNavbar({
     }
 
     const menuColors = dark
-        ? "border-[#FFFDE9] bg-[#D2232A] text-[#FFFDE9]"
-        : "border-[#D2232A] bg-[#FFFDE9] text-[#D2232A]";
+        ? "border-[#FFFFFF] bg-[#D2232A] text-[#FFFFFF]"
+        : "border-[#D2232A] bg-[#FFFFFF] text-[#D2232A]";
 
     return (
         <div className="md:hidden">

@@ -1,5 +1,6 @@
 
 "use client";
+import { saveCover } from "@/lib/performance-cover";
 import { uploadTracks } from "@/lib/performance-audio";
 import { indexAudioFiles, isValidUrl, normalizeFileName, prepareTracks } from "@/lib/performance-import";
 import { logger } from "@/lib/logger";
@@ -55,7 +56,7 @@ const inputClassName =
     "w-full min-w-0 rounded-xl border border-black bg-white px-4 py-3 text-sm text-black outline-none focus:ring-2 focus:ring-[#D2232A]/30 disabled:opacity-50";
 
 const cardClassName =
-    "rounded-xl border border-black bg-[#FFFDE9] p-6 text-black shadow-[-5px_5px_0_0_#000] md:p-8";
+    "rounded-xl border border-black bg-[#FFFFFF] p-6 text-black shadow-[-5px_5px_0_0_#000] md:p-8";
 
 function slugify(value: string) {
     return value
@@ -482,46 +483,6 @@ export default function ImportPerformancesPage() {
         duplicateSlugs,
     ]);
 
-    async function uploadCover(file: File) {
-        const supabase = createClient();
-
-        const extension =
-            file.name.split(".").pop()?.toLowerCase() ||
-            "bin";
-
-        const path =
-            `covers/${crypto.randomUUID()}.${extension}`;
-
-        const {
-            error,
-        } = await supabase.storage
-            .from("musicas")
-            .upload(
-                path,
-                file,
-                {
-                    cacheControl: "3600",
-                    upsert: false,
-                    contentType: file.type || "application/octet-stream",
-                },
-            );
-
-        if (error) {
-            throw error;
-        }
-
-        const {
-            data,
-        } = supabase.storage
-            .from("musicas")
-            .getPublicUrl(path);
-
-        return {
-            url: data.publicUrl,
-            path,
-        };
-    }
-
     async function handleImport() {
         if (loading || preparedRows.length === 0) {
             return;
@@ -607,13 +568,8 @@ export default function ImportPerformancesPage() {
                     });
 
                     const tracks = await uploadTracks(supabase, row.tracks, uploadedPaths);
-                    let coverImageUrl = row.cover_image || null;
-
-                    if (row.coverFile) {
-                        const uploaded = await uploadCover(row.coverFile);
-                        coverImageUrl = uploaded.url;
-                        uploadedPaths.push(uploaded.path);
-                    }
+                    const source = row.coverFile || row.cover_image;
+                    const coverImageUrl = source ? await saveCover(source, uploadedPaths) : null;
 
                     updateRow(row.id, {
                         status: "saving",
@@ -740,7 +696,7 @@ export default function ImportPerformancesPage() {
     }
 
     return (
-        <main className="min-h-screen bg-[#D2232A] p-6 text-[#FFFDE9] md:p-10">
+        <main className="min-h-screen bg-[#D2232A] p-6 text-[#FFFFFF] md:p-10">
             <div className="mx-auto flex max-w-6xl flex-col gap-8">
                 <div>
                     <Link
@@ -756,13 +712,13 @@ export default function ImportPerformancesPage() {
                         Importação em massa
                     </h1>
 
-                    <p className="mt-4 text-sm text-[#FFFDE9]/80">
+                    <p className="mt-4 text-sm text-[#FFFFFF]/80">
                         Importe apresentações e arquivos MP3
                         para o Toda Terça Tem.
                     </p>
                 </header>
 
-                <div className="border-t border-[#FFFDE9]/40" />
+                <div className="border-t border-[#FFFFFF]/40" />
 
                 <section className={cardClassName}>
                     <h2 className="font-october text-3xl uppercase">
@@ -870,7 +826,7 @@ export default function ImportPerformancesPage() {
 
                     <p className="mt-3 text-sm text-black/60">
                         Opcional. Selecione as capas correspondentes
-                        ao campo cover_file do CSV.
+                        ao campo cover_file do CSV. A IA amplia em 4× as capas compatíveis, inclusive por URL quando o site permitir a leitura.
                     </p>
 
                     <div className="mt-6">
@@ -957,7 +913,7 @@ export default function ImportPerformancesPage() {
                                                                 row.status === "duplicate" ||
                                                                 row.validationErrors.length > 0
                                                               ? "bg-red-100"
-                                                              : "bg-[#FFFDE9]"
+                                                              : "bg-[#FFFFFF]"
                                                     }`}
                                                 >
                                                     {row.status === "success"

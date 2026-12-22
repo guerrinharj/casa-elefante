@@ -514,7 +514,7 @@ export function FeaturedProductsCarousel({
                 rounded-xl
                 border
                 border-black
-                bg-[#FFFDE9]
+                bg-[#FFFFFF]
                 text-black
                 shadow-[-5px_5px_0_0_#000]
                 ${itemCount === 0 ? "hidden md:block" : ""}
@@ -538,7 +538,7 @@ export function FeaturedProductsCarousel({
                     bg-[#D2232A]
                     px-3
                     py-3
-                    text-[#FFFDE9]
+                    text-[#FFFFFF]
                     transition-colors
                     duration-200
                     hover:bg-[#BE1F25]

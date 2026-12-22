@@ -247,7 +247,7 @@ export default function CartPage() {
                                                                 py-2
                                                                 text-lg
                                                                 transition-colors
-                                                                hover:bg-[#FFFDE9]
+                                                                hover:bg-[#FFFFFF]
                                                                 disabled:cursor-not-allowed
                                                                 disabled:opacity-30
                                                             "
@@ -273,7 +273,7 @@ export default function CartPage() {
                                                                 py-2
                                                                 text-lg
                                                                 transition-colors
-                                                                hover:bg-[#FFFDE9]
+                                                                hover:bg-[#FFFFFF]
                                                                 disabled:cursor-not-allowed
                                                                 disabled:opacity-30
                                                             "

@@ -39,7 +39,7 @@ const PageTransitionContext =
     createContext<PageTransitionContextType | null>(null);
 
 const RED = "#D2232A";
-const CREAM = "#FFFDE9";
+const WHITE = "#FFFFFF";
 
 const EXPAND_DURATION = 0.55;
 const COLLAPSE_DURATION = 0.65;
@@ -61,11 +61,11 @@ function getTransitionTheme(
     return isTodaTercaTem
         ? {
             background: RED,
-            text: CREAM,
+            text: WHITE,
             title: "TODA TERÇA TEM",
         }
         : {
-            background: CREAM,
+            background: WHITE,
             text: RED,
             title: "CASA ELEFANTE",
         };

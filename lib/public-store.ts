@@ -13,7 +13,10 @@ export function publicStore(tag: "catalog" | "performances", seconds: number) {
             global: {
                 fetch: (url, init) => fetch(url, {
                     ...init,
-                    next: { revalidate: seconds, tags: [tag] },
+                    // Local previews should reflect cover changes made directly in Storage/DB.
+                    ...(tag === "performances" && process.env.NODE_ENV === "development"
+                        ? { cache: "no-store" as const }
+                        : { next: { revalidate: seconds, tags: [tag] } }),
                 }),
             },
         },
