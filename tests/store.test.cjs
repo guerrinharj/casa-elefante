@@ -233,3 +233,82 @@ test("capas do Toda Terça Tem preservam o original e não repetem a ampliação
     assert.equal(uploads[0].options.upsert, false)
     assert.deepEqual(paths, [uploads[0].path])
 })
+
+test("webhook consulta a chave EC por tipo e verifica o corpo original", async () => {
+    const crypto = require("node:crypto")
+    const { publicKey, privateKey } = crypto.generateKeyPairSync("ec", { namedCurve: "prime256v1" })
+    const urls = []
+    const api = load("lib/pagbank.ts", {}, {
+        process: { env: { PAGBANK_ENV: "sandbox", PAGBANK_TOKEN: "fixture" } },
+        fetch: async url => {
+            urls.push(url)
+            return Response.json(url.endsWith("/webhook")
+                ? { public_key: publicKey.export({ type: "spki", format: "der" }).toString("base64") }
+                : { id: "ORDE_1" })
+        },
+    })
+    const { POST } = load("app/api/pagbank/webhook/route.ts", {
+        "node:crypto": crypto, "@/lib/pagbank": api,
+        "@/lib/pagbank-checkout": {}, "@/lib/supabase/admin": {},
+    })
+    const body = JSON.stringify({ id: "ORDE_1" })
+    const signature = crypto.sign("sha256", Buffer.from(body), privateKey).toString("base64")
+    const send = payload => POST(new Request("https://fixture.invalid", {
+        method: "POST", body: payload, headers: { "x-payload-signature": signature },
+    }))
+    assert.equal((await send(body + " ")).status, 401)
+    assert.equal((await send(body)).status, 200)
+    const base = "https://sandbox.api.pagseguro.com"
+    assert.deepEqual(urls, [base+"/public-keys/webhook", base+"/public-keys/webhook", base+"/orders/ORDE_1"])
+})
+
+test("estorno 40008 consulta o saldo sem repetir o POST", async () => {
+    const orderId = crypto.randomUUID(), requestId = crypto.randomUUID()
+    for (const [refunded, status, outcome] of [[0,503,"failed"],[1000,200,"completed"],[null,409,"pending"],[500,409,"pending"]]) {
+        const charge = { id: "CHAR_1", status: "PAID", amount: {
+            currency: "BRL", value: 1000, summary: { paid: 1000, refunded: 0 },
+        } }
+        let result = "pending"
+        const calls = []
+        const api = load("lib/pagbank.ts", {}, {
+            process: { env: { PAGBANK_ENV: "sandbox", PAGBANK_TOKEN: "fixture" } },
+            fetch: async (url, options) => {
+                calls.push(options.method+" "+new URL(url).pathname)
+                if (url.endsWith("/orders/ORDE_1")) return Response.json({
+                    id: "ORDE_1", reference_id: orderId, charges: [charge],
+                })
+                if (options.method === "POST") return Response.json({
+                    error_messages: [{ code: refunded === 0 ? 40008 : "40008" }],
+                }, { status: 400 })
+                if (refunded === null) throw Error("offline")
+                charge.amount.summary.refunded = refunded
+                return Response.json(charge)
+            },
+        })
+        const db = {
+            from(table) {
+                return {
+                    select() { return this }, eq() { return this }, insert() { return {} },
+                    update(values) { if (values.status) result = values.status; return this },
+                    maybeSingle() { return { data: table === "orders" ? {
+                        status: "paid", total: 10, payment_provider: "pagbank", payment_id: "ORDE_1",
+                    } : null } },
+                }
+            },
+            rpc() { result = "completed"; return {} },
+        }
+        const { POST } = load("app/api/refunds/route.ts", {
+            "@/lib/auth": { requireAdmin: () => ({ user: { id: "admin" } }) },
+            "@/lib/pagbank": api, "@/lib/refunds": load("lib/refunds.ts"),
+            "@/lib/supabase/admin": { createAdminClient: () => db },
+            "@/lib/emails/order-notifications": { scheduleOrderEmails() {} },
+        })
+        const response = await POST(new Request("https://fixture.invalid", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ orderId, requestId, amount: 1000, type: "total", reason: "other" }),
+        }))
+        assert.equal(response.status, status)
+        assert.equal(result, outcome)
+        assert.deepEqual(calls, ["GET /orders/ORDE_1","POST /charges/CHAR_1/cancel","GET /charges/CHAR_1"])
+    }
+})

@@ -166,7 +166,8 @@ async function request<T>(
         throw new PagBankError(
             response.status,
             `PagBank retornou HTTP ${response.status}.`,
-            typeof code === "string" && /^\d{4,8}$/.test(code) ? code : undefined,
+            (typeof code === "string" || typeof code === "number") && /^\d{4,8}$/.test(String(code))
+                ? String(code) : undefined,
         );
     }
 
@@ -200,7 +201,7 @@ export function getPagBankOrder(id: string) {
     );
 }
 export function getPagBankWebhookPublicKey() {
-    return request<{ public_key: string }>("/public-keys?type=webhook", "GET");
+    return request<{ public_key: string }>("/public-keys/webhook", "GET");
 }
 
 export function getPagBankCharge(id: string) {
